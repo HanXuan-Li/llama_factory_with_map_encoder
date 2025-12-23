@@ -1,0 +1,1 @@
+CUDA_VISIBLE_DEVICES=0 FORCE_TORCHRUN=1 llamafactory-cli train examples/train_full/debug_qwen2_5vl_full_sft.yaml

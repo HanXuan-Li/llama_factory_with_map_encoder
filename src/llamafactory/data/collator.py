@@ -24,7 +24,8 @@ import torch.nn.functional as F
 from peft import PeftModel
 from transformers import DataCollatorForSeq2Seq
 
-from ..extras.constants import AUDIO_PLACEHOLDER, IGNORE_INDEX, IMAGE_PLACEHOLDER
+# NOTE: import FEATMAP_PLACEHOLDER
+from ..extras.constants import AUDIO_PLACEHOLDER, IGNORE_INDEX, IMAGE_PLACEHOLDER, FEATMAP_PLACEHOLDER
 from ..extras.packages import is_pillow_available
 
 
@@ -106,12 +107,24 @@ class MultiModalDataCollatorForSeq2Seq(DataCollatorForSeq2Seq):
             self.get_rope_func = None
 
     def __call__(self, features: list[dict[str, Any]]) -> dict[str, "torch.Tensor"]:
+        # 对数据集中的多模态数据进行转化
         batch_images, batch_videos, batch_audios = [], [], []
         batch_imglens, batch_vidlens, batch_audlens, batch_input_ids = [], [], [], []
+        
+        # NOTE: add map inputs support
+        batch_maps = []
+        batch_maplens = []
+        
         for feature in features:
             images = feature.pop("images", None) or []
             videos = feature.pop("videos", None) or []
             audios = feature.pop("audios", None) or []
+            
+            # NOTE: add map inputs support
+            maps = feature.pop("maps", None) or []
+            batch_maps.extend(maps)
+            batch_maplens.append(len(maps))
+            
             batch_images.extend(images)
             batch_videos.extend(videos)
             batch_audios.extend(audios)
@@ -164,12 +177,17 @@ class MultiModalDataCollatorForSeq2Seq(DataCollatorForSeq2Seq):
                 features[0]["labels"] = [IGNORE_INDEX] * len(fake_input_ids) + features[0]["labels"]
 
             batch_input_ids[0] = features[0]["input_ids"]
+            
+        # FIXME: 这里似乎要加一个fake msgs的处理，来应对多任务训练的时候没有map输入的情况
 
+        # 将一个批次中所有分散的多模态输入进行统一处理和张量化
         mm_inputs = self.template.mm_plugin.get_mm_inputs(
             batch_images,
+            batch_maps,     # NOTE: add map inputs
             batch_videos,
             batch_audios,
             batch_imglens,
+            batch_maplens,     # NOTE: add map inputs
             batch_vidlens,
             batch_audlens,
             batch_input_ids,

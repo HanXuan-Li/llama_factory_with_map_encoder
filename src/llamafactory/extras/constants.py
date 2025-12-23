@@ -52,6 +52,9 @@ IGNORE_INDEX = -100
 
 IMAGE_PLACEHOLDER = os.getenv("IMAGE_PLACEHOLDER", "<image>")
 
+# NOTE: set place holder for feature map inputs
+FEATMAP_PLACEHOLDER = os.getenv("FEATMAP_PLACEHOLDER", "<featmap>")
+
 LAYERNORM_NAMES = {"norm", "ln"}
 
 LLAMABOARD_CONFIG = "llamaboard_config.yaml"

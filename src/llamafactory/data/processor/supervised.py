@@ -111,6 +111,9 @@ class SupervisedDatasetProcessor(DatasetProcessor):
             model_inputs["images"].append(examples["_images"][i])
             model_inputs["videos"].append(examples["_videos"][i])
             model_inputs["audios"].append(examples["_audios"][i])
+            
+            # NOTE: add map key for map feature inputs
+            model_inputs["maps"].append(examples["_maps"][i])
 
         return model_inputs
 

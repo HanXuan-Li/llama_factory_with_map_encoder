@@ -4,6 +4,12 @@ image_max_pixels: 262144
 video_max_pixels: 16384
 trust_remote_code: true
 
+
+### special token
+add_special_tokens: "<|featmap_start|>,<|featmap_end|>,<|featmap_pad|>"
+resize_vocab: true
+split_special_tokens: false
+
 ### method
 stage: sft
 do_train: true
@@ -14,16 +20,16 @@ freeze_language_model: false
 deepspeed: examples/deepspeed/ds_z3_config.json
 
 ### dataset
-dataset: mllm_demo,identity,alpaca_en_demo
+dataset: mllm_demo_debug
 template: qwen2_vl
 cutoff_len: 2048
 max_samples: 1000
 overwrite_cache: true
-preprocessing_num_workers: 16
-dataloader_num_workers: 4
+preprocessing_num_workers: 1
+dataloader_num_workers: 0
 
 ### output
-output_dir: saves/qwen2_5vl-7b/full/sft
+output_dir: saves/qwen2_5vl-7b/full/sft_debug
 logging_steps: 10
 save_steps: 500
 plot_loss: true

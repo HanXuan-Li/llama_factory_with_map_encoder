@@ -1,0 +1,92 @@
+Agent
+Alarm Clock
+Apple
+Apple Sliced
+Arm Chair
+Baseball Bat
+Basket Ball
+Bathtub Basin
+Bed
+Book
+Bowl
+Box
+Bread
+Bread Sliced
+Butter Knife
+CD
+Cabinet
+Candle
+Cart
+Cell Phone
+Cloth
+Coffee Machine
+Coffee Table
+Counter Top
+Credit Card
+Cup
+Desk
+Desk Lamp
+Dining Table
+Dish Sponge
+Drawer
+Dresser
+Egg
+Explore
+Faucet
+Floor Lamp
+Fork
+Fridge
+Garbage Can
+Glassbottle
+Goal
+Hand Towel
+Kettle
+Key Chain
+Knife
+Ladle
+Laptop
+Lettuce
+Lettuce Sliced
+Microwave
+Mug
+Newspaper
+None
+Obstacle
+Ottoman
+Pan
+Pen
+Pencil
+Pepper Shaker
+Pillow
+Plate
+Plunger
+Pot
+Potato
+Potato Sliced
+Remote Control
+Safe
+Salt Shaker
+Shelf
+Side Table
+Sink Basin
+Soap Bar
+Soap Bottle
+Sofa
+Spatula
+Spoon
+Spray Bottle
+Statue
+Stove Burner
+TV Stand
+Tennis Racket
+Tissue Box
+Toilet
+Toilet Paper
+Toilet Paper Hanger
+Tomato
+Tomato Sliced
+Unexplore
+Vase
+Watch
+Watering Can
+Wine Bottle

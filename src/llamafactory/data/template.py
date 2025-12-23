@@ -1967,7 +1967,8 @@ register_template(
     default_system="You are a helpful assistant.",
     stop_words=["<|im_end|>"],
     replace_eos=True,
-    mm_plugin=get_mm_plugin(name="qwen2_vl", image_token="<|image_pad|>", video_token="<|video_pad|>"),
+    # NOTE: featmap_token is added for qwen2_vl finetuned model
+    mm_plugin=get_mm_plugin(name="qwen2_vl", image_token="<|image_pad|>", video_token="<|video_pad|>", featmap_token="<|featmap_pad|>")
 )
 
 

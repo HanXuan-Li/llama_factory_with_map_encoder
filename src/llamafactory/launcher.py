@@ -181,5 +181,9 @@ def launch():
 
 if __name__ == "__main__":
     from llamafactory.train.tuner import run_exp  # use absolute import
-
+    
+    # NOTE: apply monkey patches before anything else
+    from llamafactory.monkey_patch import apply_monkey_patches
+    apply_monkey_patches()
+    
     run_exp()

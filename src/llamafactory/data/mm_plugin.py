@@ -33,13 +33,18 @@ from transformers.models.mllama.processing_mllama import (
 )
 from typing_extensions import NotRequired, override
 
-from ..extras.constants import AUDIO_PLACEHOLDER, IGNORE_INDEX, IMAGE_PLACEHOLDER, VIDEO_PLACEHOLDER
+# NOTE: 
+from ..extras.constants import AUDIO_PLACEHOLDER, IGNORE_INDEX, IMAGE_PLACEHOLDER, VIDEO_PLACEHOLDER, FEATMAP_PLACEHOLDER
 from ..extras.packages import (
     is_librosa_available,
     is_pillow_available,
     is_pyav_available,
     is_transformers_version_greater_than,
 )
+
+# NOTE: import CLIP processor
+from transformers import CLIPProcessor, CLIPModel
+from typing import ClassVar, Any # 添加 ClassVar, Any
 
 
 if is_librosa_available():
@@ -77,9 +82,12 @@ if TYPE_CHECKING:
     ImageInput = Union[str, bytes, EncodedImage, BinaryIO, ImageObject]
     VideoInput = Union[str, BinaryIO, list[list[ImageInput]]]
     AudioInput = Union[str, BinaryIO, NDArray]
-
     class RegularizedImageOutput(TypedDict):
         images: list[ImageObject]
+
+    class RegularizedFeatmapOutput(TypedDict):
+        # featmaps: list of numpy arrays with shape (C, H, W)
+        featmaps: list[NDArray]
 
     class RegularizedVideoOutput(TypedDict):
         videos: list[list[ImageObject]]
@@ -155,7 +163,44 @@ class MMPluginMixin:
     image_token: Optional[str]
     video_token: Optional[str]
     audio_token: Optional[str]
+    featmap_token: Optional[str]
     expand_mm_tokens: bool = True
+    
+    # NOTE: load CLIP model and processor
+    _clip_resources: ClassVar[dict[str, Any]] = {}
+    _id2obj_mapping: ClassVar[dict[int, Any]] = {}
+    
+    def _get_clip_resources(self):
+        """懒加载获取 CLIP 模型和处理器"""
+        if not self._clip_resources:
+            print("Loading CLIP model for feature map encoding...")
+            model_name = "openai/clip-vit-base-patch32" # 你可以在这里指定模型路径
+            device = "cuda" if torch.cuda.is_available() else "cpu"
+            
+            if CLIPModel is None:
+                raise ImportError("Transformers library is required for CLIP encoding.")
+                
+            model = CLIPModel.from_pretrained(model_name).to(device).eval()
+            processor = CLIPProcessor.from_pretrained(model_name)
+            
+            # 存入缓存
+            MMPluginMixin._clip_resources = {
+                "model": model,
+                "processor": processor,
+                "device": device
+            }
+        return self._clip_resources
+    
+    def _get_id2obj_mapping(self):
+        id_obj_file_path = "/home/lm2/projects/MyLlamaFactory/LLaMA-Factory/src/llamafactory/data/merged_all_objects.txt"
+        if not self._id2obj_mapping:
+            print("Loading id to object mapping for feature map encoding...")
+            if not os.path.exists(id_obj_file_path):
+                raise FileNotFoundError(f"ID to object mapping file not found: {id_obj_file_path}")
+            with open(id_obj_file_path, 'r', encoding='utf-8') as f:
+                object_list = f.read().splitlines()
+            MMPluginMixin._id2obj_mapping = {idx: obj for idx, obj in enumerate(object_list)}
+        return self._id2obj_mapping
 
     def _validate_input(
         self,
@@ -277,6 +322,53 @@ class MMPluginMixin:
             results.append(self._preprocess_image(image, **kwargs))
 
         return {"images": results}
+
+    # NOTE: add support for map feature inputs
+    def _regularize_featmaps(self, featmaps: list["NDArray"], **kwargs) -> "RegularizedFeatmapOutput":
+        r"""load npy files as feature maps(array M*N*C)."""
+        import pdb; pdb.set_trace()
+        # 获取懒加载的模型资源
+        resources = self._get_clip_resources()
+        model = resources["model"]
+        processor = resources["processor"]
+        device = resources["device"]
+        
+        id_obj_mapping = self._get_id2obj_mapping()
+        
+        results = []
+        for featmap in featmaps:
+            feat_map_array = np.load(featmap)
+            if len(feat_map_array.shape) != 2:
+                raise ValueError(f"Expect input feature map has 2 dimensions, but got {feat_map_array.shape}.")
+            if not isinstance(feat_map_array, np.ndarray):
+                raise ValueError(f"Expect input is a list of numpy arrays, but got {type(feat_map_array)}.")
+            
+            # 2. 提取当前图中存在的唯一 ID (Unique IDs)
+            unique_ids = np.unique(feat_map_array)
+            
+            # 3. 准备文本 Prompt
+            text_prompts = [id_obj_mapping[int(uid)] for uid in unique_ids]
+            
+            # 4. 使用 CLIP 编码文本 Prompt
+            inputs = processor(text=text_prompts, return_tensors="pt", padding=True).to(device)
+            
+            with torch.no_grad():
+                text_features = model.get_text_features(**inputs)
+                text_features = text_features / text_features.norm(p=2, dim=-1, keepdim=True)
+                text_features = text_features.cpu().numpy()  # 转回 CPU 上的 numpy 数组
+            
+            # 5. 重构特征图 (Vectorized Scatter)
+            H, W = feat_map_array.shape
+            encoded_featmap = np.zeros((H, W, text_features.shape[1]), dtype=np.float32)
+            # 利用 Boolean Mask 快速赋值，避免双重循环
+            for i, uid in enumerate(unique_ids):
+                mask = (feat_map_array == uid)
+                encoded_featmap[mask] = text_features[i]
+            
+            results.append(encoded_featmap)  # (H, W, C)格式
+            
+        return {"featmaps": results}
+
 
     def _regularize_videos(self, videos: list["VideoInput"], **kwargs) -> "RegularizedVideoOutput":
         r"""Regularizes videos to avoid error. Including reading, resizing and converting."""
@@ -441,9 +533,11 @@ class BasePlugin(MMPluginMixin):
     def get_mm_inputs(
         self,
         images: list["ImageInput"],
+        maps,   # NOTE: add map inputs
         videos: list["VideoInput"],
         audios: list["AudioInput"],
         imglens: list[int],
+        maplens: list[int],  # NOTE: add map inputs
         vidlens: list[int],
         audlens: list[int],
         batch_ids: list[list[int]],
@@ -463,7 +557,7 @@ class BasePlugin(MMPluginMixin):
 
         """
         self._validate_input(processor, images, videos, audios)
-        return self._get_mm_inputs(images, videos, audios, processor)
+        return self._get_mm_inputs(images, maps, videos, audios, processor)
 
 
 @dataclass
@@ -1452,6 +1546,11 @@ class Qwen2AudioPlugin(BasePlugin):
 class Qwen2VLPlugin(BasePlugin):
     vision_bos_token: str = "<|vision_start|>"
     vision_eos_token: str = "<|vision_end|>"
+    # NOTE: set bos/eos tokens for feature map inputs
+    featmap_bos_token: str = "<|featmap_start|>"
+    featmap_eos_token: str = "<|featmap_end|>"
+    
+    # load clip textual processor here
 
     @override
     def _preprocess_image(self, image: "ImageObject", **kwargs) -> "ImageObject":
@@ -1511,6 +1610,7 @@ class Qwen2VLPlugin(BasePlugin):
     def _get_mm_inputs(
         self,
         images: list["ImageInput"],
+        maps,   # NOTE: for feature maps
         videos: list["VideoInput"],
         audios: list["AudioInput"],
         processor: "MMProcessor",
@@ -1525,7 +1625,14 @@ class Qwen2VLPlugin(BasePlugin):
                 image_min_pixels=getattr(processor, "image_min_pixels", 32 * 32),
             )["images"]
             mm_inputs.update(image_processor(images, return_tensors="pt"))
-
+            
+        # NOTE: add support for map inputs
+        if maps is not None and len(maps) != 0:
+            maps = self._regularize_featmaps(
+                maps,
+            )["featmaps"]
+            mm_inputs["pixel_values_maps"] = torch.tensor(np.stack(maps))  # shape (num_maps, C, H, W)
+ 
         if len(videos) != 0:
             video_data = self._regularize_videos(
                 videos,
@@ -1557,8 +1664,10 @@ class Qwen2VLPlugin(BasePlugin):
         image_processor: BaseImageProcessor = getattr(processor, "image_processor")
 
         merge_length: int = getattr(image_processor, "merge_size") ** 2
+        # import pdb
+        # pdb.set_trace()
         if self.expand_mm_tokens:
-            mm_inputs = self._get_mm_inputs(images, videos, audios, processor)
+            mm_inputs = self._get_mm_inputs(images, None, videos, audios, processor)
             image_grid_thw = mm_inputs.get("image_grid_thw", [])
             video_grid_thw = mm_inputs.get("video_grid_thw", [])
         else:
@@ -1575,6 +1684,18 @@ class Qwen2VLPlugin(BasePlugin):
                     1,
                 )
                 num_image_tokens += 1
+                
+            # import pdb
+            # pdb.set_trace()
+            # NOTE: add support for map placeholder
+            # FIXME: featmap的长度可能要修改
+            # 将<featmap>替换为对应的featmap token序列
+            while FEATMAP_PLACEHOLDER in content:
+                content = content.replace(
+                    FEATMAP_PLACEHOLDER,
+                    f"{self.featmap_bos_token}{self.featmap_token * image_seqlen}{self.featmap_eos_token}",
+                    1,
+                )
 
             while VIDEO_PLACEHOLDER in content:
                 video_seqlen = video_grid_thw[num_video_tokens].prod() // merge_length if self.expand_mm_tokens else 1
@@ -2107,10 +2228,13 @@ def get_mm_plugin(
     image_token: Optional[str] = None,
     video_token: Optional[str] = None,
     audio_token: Optional[str] = None,
+    featmap_token: Optional[str] = None,
     **kwargs,
 ) -> "BasePlugin":
     r"""Get plugin for multimodal inputs."""
     if name not in PLUGINS:
         raise ValueError(f"Multimodal plugin `{name}` not found.")
 
-    return PLUGINS[name](image_token, video_token, audio_token, **kwargs)
+    # import pdb
+    # pdb.set_trace()
+    return PLUGINS[name](image_token, video_token, audio_token, featmap_token, **kwargs)
