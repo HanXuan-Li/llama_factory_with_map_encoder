@@ -43,7 +43,8 @@ from ..extras.packages import (
 )
 
 # NOTE: import CLIP processor
-from transformers import CLIPProcessor, CLIPModel
+# from transformers import CLIPProcessor, CLIPModel
+import clip
 from typing import ClassVar, Any # 添加 ClassVar, Any
 
 
@@ -174,25 +175,20 @@ class MMPluginMixin:
         """懒加载获取 CLIP 模型和处理器"""
         if not self._clip_resources:
             print("Loading CLIP model for feature map encoding...")
-            model_name = "openai/clip-vit-base-patch32" # 你可以在这里指定模型路径
-            device = "cuda" if torch.cuda.is_available() else "cpu"
-            
-            if CLIPModel is None:
-                raise ImportError("Transformers library is required for CLIP encoding.")
-                
-            model = CLIPModel.from_pretrained(model_name).to(device).eval()
-            processor = CLIPProcessor.from_pretrained(model_name)
+            # device = "cuda" if torch.cuda.is_available() else "cpu"
+            device = "cpu"
+            model, _ = clip.load("ViT-B/32", device)
+            model.eval()
             
             # 存入缓存
             MMPluginMixin._clip_resources = {
                 "model": model,
-                "processor": processor,
                 "device": device
             }
         return self._clip_resources
     
     def _get_id2obj_mapping(self):
-        id_obj_file_path = "/home/lm2/projects/MyLlamaFactory/LLaMA-Factory/src/llamafactory/data/merged_all_objects.txt"
+        id_obj_file_path = "/data/lhx/llama_factory_with_map_encoder/src/llamafactory/data/merged_all_objects.txt"
         if not self._id2obj_mapping:
             print("Loading id to object mapping for feature map encoding...")
             if not os.path.exists(id_obj_file_path):
@@ -326,12 +322,16 @@ class MMPluginMixin:
     # NOTE: add support for map feature inputs
     def _regularize_featmaps(self, featmaps: list["NDArray"], **kwargs) -> "RegularizedFeatmapOutput":
         r"""load npy files as feature maps(array M*N*C)."""
-        import pdb; pdb.set_trace()
         # 获取懒加载的模型资源
         resources = self._get_clip_resources()
         model = resources["model"]
-        processor = resources["processor"]
+        # processor = resources["processor"]
         device = resources["device"]
+        # device = "cuda" if torch.cuda.is_available() else "cpu"
+        # model_id = "openai/clip-vit-base-patch32"
+        # _model = CLIPModel.from_pretrained(model_id).to(device).eval()
+        # _processor = CLIPProcessor.from_pretrained(model_id)
+
         
         id_obj_mapping = self._get_id2obj_mapping()
         
@@ -350,13 +350,18 @@ class MMPluginMixin:
             text_prompts = [id_obj_mapping[int(uid)] for uid in unique_ids]
             
             # 4. 使用 CLIP 编码文本 Prompt
-            inputs = processor(text=text_prompts, return_tensors="pt", padding=True).to(device)
-            
+            # inputs = processor(text=text_prompts, return_tensors="pt", padding=True).to(device)
+            inputs = clip.tokenize(text_prompts).to(device)
+
+            # import pdb; pdb.set_trace()
             with torch.no_grad():
-                text_features = model.get_text_features(**inputs)
-                text_features = text_features / text_features.norm(p=2, dim=-1, keepdim=True)
+                # text_features = model.get_text_features(**inputs)
+                # text_features = text_features / text_features.norm(p=2, dim=-1, keepdim=True)
+                text_features = model.encode_text(inputs)
+                text_features = text_features / text_features.norm(dim=-1, keepdim=True)
                 text_features = text_features.cpu().numpy()  # 转回 CPU 上的 numpy 数组
-            
+
+            # import pdb; pdb.set_trace()
             # 5. 重构特征图 (Vectorized Scatter)
             H, W = feat_map_array.shape
             encoded_featmap = np.zeros((H, W, text_features.shape[1]), dtype=np.float32)
@@ -366,7 +371,7 @@ class MMPluginMixin:
                 encoded_featmap[mask] = text_features[i]
             
             results.append(encoded_featmap)  # (H, W, C)格式
-            
+            # import pdb; pdb.set_trace()
         return {"featmaps": results}
 
 

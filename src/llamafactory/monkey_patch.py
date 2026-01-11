@@ -6,47 +6,130 @@ from torch.nn import CrossEntropyLoss
 from transformers import Qwen2_5_VLForConditionalGeneration, Qwen2_5_VLPreTrainedModel, GenerationMixin
 from transformers.models.qwen2_5_vl.modeling_qwen2_5_vl import Qwen2_5_VLModel, Qwen2_5_VisionTransformerPretrainedModel, Qwen2_5_VLCausalLMOutputWithPast
 from transformers.processing_utils import Unpack
+import torch.nn.functional as F
+import numpy as np
 
+
+def get_2d_sincos_pos_embed(embed_dim, grid_h, grid_w, cls_token=False):
+    # 建立网格坐标
+    grid_h_coords = np.arange(grid_h, dtype=np.float32)
+    grid_w_coords = np.arange(grid_w, dtype=np.float32)
+    grid = np.meshgrid(grid_w_coords, grid_h_coords)
+    grid = np.stack(grid, axis=0)  # 形状: (2, grid_h, grid_w)
+
+    # 【关键修改】：不再 reshape 成 [2, 1, H, W]，保持 [2, H, W]
+    # 或者如果你坚持要用 4 维，einsum 也要相应修改
+    grid = grid.reshape([2, grid_h, grid_w]) 
+    
+    # 维度平分
+    pos_embed = get_1d_sincos_pos_embed_from_grid(embed_dim // 2, grid)
+    
+    if cls_token:
+        pos_embed = np.concatenate([np.zeros([1, embed_dim]), pos_embed], axis=0)
+    
+    pos_embed = pos_embed.reshape(1, grid_h, grid_w, embed_dim)
+    return pos_embed
+
+def get_1d_sincos_pos_embed_from_grid(dim, grid):
+    assert dim % 2 == 0
+    omega = np.arange(dim // 2, dtype=np.float32)
+    omega /= dim / 2.
+    omega = 1. / 10000**omega  # (D/2,)
+
+    out = np.einsum('mhw,d->mhwd', grid, omega)  # (2, H, W, D/2)
+    emb_sin = np.sin(out) # (2, H, W, D/2)
+    emb_cos = np.cos(out) # (2, H, W, D/2)
+
+    # 拼接 sin 和 cos，再拼接 H 和 W 的贡献
+    emb = np.concatenate([emb_sin, emb_cos], axis=-1)  # (2, H, W, D)
+    emb = np.concatenate([emb[0], emb[1]], axis=-1)    # (H, W, 2D)
+    return emb
+
+# ================= 2. 修改后的 MapEncoder 类 =================
 
 class MapEncoder(nn.Module):
-    r"""Encode an M x N x C CLIP feature map into a single token embedding.
-
-    - Adds learnable 2D positional embeddings to preserve spatial information
-    - Projects to model hidden size
-    - Mean pools spatially to one vector and applies layer norm
-    """
-
-    def __init__(self, map_height: int, map_width: int, in_dim: int, out_dim: int):
+    def __init__(self, map_height: int, map_width: int, in_dim: int, out_dim: int, token_num: int):
         super().__init__()
         self.map_height = map_height
         self.map_width = map_width
         self.in_dim = in_dim
         self.out_dim = out_dim
+        self.token_num = token_num
 
-        self.pos_embed = nn.Parameter(torch.zeros(1, map_height, map_width, in_dim))
-        nn.init.trunc_normal_(self.pos_embed, std=0.02)
+        # -----------------------------------------------------------
+        # [优化 1] 加入空间下采样：320 -> 80
+        # 这一步能极大减少 Cross-Attention 的 KV 缓存空间
+        self.pool_factor = 4
+        self.target_h = map_height // self.pool_factor
+        self.target_w = map_width // self.pool_factor
+        self.pool = nn.AvgPool2d(kernel_size=self.pool_factor, stride=self.pool_factor)
+        # -----------------------------------------------------------
 
+        # 1. 输入投影
         self.proj = nn.Linear(in_dim, out_dim)
+        
+        # 2. 空间位置编码 (必须匹配池化后的 80x80)
+        pos_embed = get_2d_sincos_pos_embed(out_dim, self.target_h, self.target_w)
+        self.register_buffer("pos_embed", torch.from_numpy(pos_embed).float())
+
+        # 3. 可学习的查询向量 (Query)
+        self.latents = nn.Parameter(torch.zeros(1, token_num, out_dim))
+        nn.init.trunc_normal_(self.latents, std=0.02)
+
+        # 4. MultiheadAttention 拆分
+        self.num_heads = 8
+        self.head_dim = out_dim // self.num_heads
+        self.q_proj = nn.Linear(out_dim, out_dim)
+        self.k_proj = nn.Linear(out_dim, out_dim)
+        self.v_proj = nn.Linear(out_dim, out_dim)
+        self.out_proj = nn.Linear(out_dim, out_dim)
+        
+        # 5. 后处理层
+        self.ln_kv = nn.LayerNorm(out_dim)
+        self.ln_q = nn.LayerNorm(out_dim)
+        self.mlp = nn.Sequential(
+            nn.Linear(out_dim, out_dim * 4),
+            nn.GELU(),
+            nn.Linear(out_dim * 4, out_dim)
+        )
         self.norm = nn.LayerNorm(out_dim)
 
     def forward(self, map_feats: torch.Tensor) -> torch.Tensor:
-        r"""map_feats: [bsz, H, W, C] or [bsz, L, C] with L=H*W.
-        Returns: [bsz, out_dim] single map token.
-        """
-        if map_feats.dim() == 3:  # [B, L, C] -> [B, H, W, C]
-            bsz, l, c = map_feats.shape
-            if l != self.map_height * self.map_width:
-                raise ValueError("Flattened map length does not match H*W.")
-            map_feats = map_feats.view(bsz, self.map_height, self.map_width, c)
+        # map_feats: [B, 320, 320, 512]
+        bsz, H, W, C = map_feats.shape
+        
+        # [执行下采样]
+        x = map_feats.permute(0, 3, 1, 2)  # [B, 512, 320, 320]
+        x = self.pool(x)                  # [B, 512, 80, 80]
+        x = x.permute(0, 2, 3, 1)         # [B, 80, 80, 512]
 
-        if map_feats.size(-1) != self.in_dim:
-            raise ValueError("Input feature dim mismatch: expected {}, got {}".format(self.in_dim, map_feats.size(-1)))
-
-        x = map_feats + self.pos_embed.to(map_feats.dtype).to(map_feats.device)
-        x = self.proj(x)  # [B, H, W, D]
-        x = x.mean(dim=(1, 2))  # [B, D]
-        x = self.norm(x)
-        return x
+        # 1. 投影与位置编码
+        x = self.proj(x)                  # [B, 80, 80, out_dim]
+        x = x + self.pos_embed.to(x.device, dtype=x.dtype)
+        
+        # 2. 准备 KV
+        kv = x.reshape(bsz, -1, self.out_dim)
+        kv = self.ln_kv(kv)
+        
+        # 3. 准备 Query
+        q = self.latents.expand(bsz, -1, -1)
+        q = self.ln_q(q)
+        
+        # 4. 注意力计算
+        query = self.q_proj(q).view(bsz, -1, self.num_heads, self.head_dim).transpose(1, 2)
+        key = self.k_proj(kv).view(bsz, -1, self.num_heads, self.head_dim).transpose(1, 2)
+        value = self.v_proj(kv).view(bsz, -1, self.num_heads, self.head_dim).transpose(1, 2)
+        
+        # 确保使用 Flash Attention
+        attn_out = F.scaled_dot_product_attention(query, key, value)
+        attn_out = attn_out.transpose(1, 2).reshape(bsz, -1, self.out_dim)
+        attn_out = self.out_proj(attn_out)
+        
+        # 5. MLP
+        out = q + attn_out
+        out = out + self.mlp(self.norm(out))
+        
+        return out
 
 
 from transformers.models.qwen2_5_vl.modeling_qwen2_5_vl import (
@@ -64,16 +147,22 @@ class CustomQwen2_5_VLModel(Qwen2_5_VLPreTrainedModel):
         self.language_model = Qwen2_5_VLTextModel._from_config(config.text_config)
         self.rope_deltas = None  # cache rope_deltas here
 
+        # init map encoder
+        self.map_encoder = MapEncoder(
+            map_height=320,
+            map_width=320,
+            in_dim=512,
+            out_dim=config.hidden_size,
+            token_num=81
+        )
+
         # Initialize weights and apply final processing
         self.post_init()
 
-        # init map encoder
-        self.map_encoder = MapEncoder(
-            map_height=256,
-            map_width=256,
-            in_dim=512,
-            out_dim=config.hidden_size
-        )
+        # temp
+        self.featmap_bos_token_id = 151665
+        self.featmap_eos_token_id = 151666
+        self.featmap_pad_token_id = 151667
 
     def forward(
         self,
@@ -117,23 +206,39 @@ class CustomQwen2_5_VLModel(Qwen2_5_VLPreTrainedModel):
         # pdb.Pdb(stdin=sys.__stdin__, stdout=sys.__stdout__).set_trace()
 
         if inputs_embeds is None:
-            inputs_embeds = self.get_input_embeddings()(input_ids)
+            inputs_embeds = self.get_input_embeddings()(input_ids)    # [B,808,3584]
 
         if pixel_values is not None:
-            image_embeds = self.get_image_features(pixel_values, image_grid_thw)
-            image_embeds = torch.cat(image_embeds, dim=0).to(inputs_embeds.device, inputs_embeds.dtype)
+            image_embeds = self.get_image_features(pixel_values, image_grid_thw)   # ([81, 3584])
+            image_embeds = torch.cat(image_embeds, dim=0).to(inputs_embeds.device, inputs_embeds.dtype)   # [81, 3584]
             image_mask, _ = self.get_placeholder_mask(
                 input_ids, inputs_embeds=inputs_embeds, image_features=image_embeds
             )
             inputs_embeds = inputs_embeds.masked_scatter(image_mask, image_embeds)
 
-        # pdb.set_trace()
         if pixel_values_maps is not None:
-            map_embeds = self.map_encoder(pixel_values_maps)
             # concat map embeds to the end of inputs_embeds (before <PAD> token)
-            pad_token_id = self.config.pad_token_id
-            pad_token_index = (input_ids == pad_token_id).sum().item()
-            inputs_embeds = torch.cat([inputs_embeds[:pad_token_index], map_embeds, inputs_embeds[pad_token_index:]], dim=0)
+            # TODO: 找到input_ids中featmap_bos_token_id等的位置，得到mask，再将inputs_embeds中对应位置替换为inputs_embeds（[bsz, token_num, out_dim]）
+            map_embeds = self.map_encoder(pixel_values_maps) 
+            map_embeds = map_embeds.to(inputs_embeds.device, inputs_embeds.dtype)
+
+            # 2. 创建掩码以找到 input_ids 中地图占位符的位置
+            # 假设你的 input_ids 中使用 featmap_pad_token_id 作为占位符
+            # 如果你的逻辑是一个 map 对应一个 pad token，直接匹配即可
+            map_mask = (input_ids == self.featmap_pad_token_id)
+
+            # 3. 健壮性检查 (可选)
+            # 确保找到的 PAD 数量与 map_encoder 输出的特征数量一致
+            num_found_pads = map_mask.sum().item()
+            num_input_maps = map_embeds.size(1)
+            if num_found_pads != num_input_maps:
+                # 在某些情况下（如推理时），可能存在输入了地图但 prompt 里没放占位符的错误
+                pdb.set_trace()
+                raise ValueError(f"Found {num_found_pads} map pad tokens, but got {num_input_maps} map features.")
+
+            # 4. 替换 embedding
+            # masked_scatter 会将 map_embeds 里的元素按顺序填入 inputs_embeds 中 map_mask 为 True 的地方
+            inputs_embeds = inputs_embeds.masked_scatter(map_mask.unsqueeze(-1), map_embeds)
 
         if pixel_values_videos is not None:
             video_embeds = self.get_video_features(pixel_values_videos, video_grid_thw)
