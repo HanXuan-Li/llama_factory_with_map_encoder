@@ -38,6 +38,54 @@
       "assistant_tag": "assistant"
     }
   },
+  "debug_modified": {
+    "file_name": "/data/lhx/llama_factory_with_map_encoder/data/map_train_data_v1/debug_modified.jsonl",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images",
+      "maps": "maps"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system"
+    }
+  },
+  "map_inst_answer_v1": {
+    "file_name": "/data/lhx/llama_factory_with_map_encoder/data/map_train_data_v1/inst_answer_modified.jsonl",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images",
+      "maps": "maps"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system"
+    }
+  },
+  "map_inst_answer_v1_subset": {
+    "file_name": "/data/lhx/llama_factory_with_map_encoder/data/map_train_data_v1/inst_answer_modified_subset.jsonl",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images",
+      "maps": "maps"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system"
+    }
+  },
   "mllm_demo_debug": {
     "file_name": "mllm_demo_debug.json",
     "formatting": "sharegpt",

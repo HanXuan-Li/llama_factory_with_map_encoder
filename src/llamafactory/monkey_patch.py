@@ -4,7 +4,7 @@ import torch.nn as nn
 from typing import Optional, List, Union, Tuple
 from torch.nn import CrossEntropyLoss
 from transformers import Qwen2_5_VLForConditionalGeneration, Qwen2_5_VLPreTrainedModel, GenerationMixin
-from transformers.models.qwen2_5_vl.modeling_qwen2_5_vl import Qwen2_5_VLModel, Qwen2_5_VisionTransformerPretrainedModel, Qwen2_5_VLCausalLMOutputWithPast
+from transformers.models.qwen2_5_vl.modeling_qwen2_5_vl import Qwen2_5_VLModel, Qwen2_5_VisionTransformerPretrainedModel, Qwen2_5_VLCausalLMOutputWithPast, Qwen2_5_VLForConditionalGeneration
 from transformers.processing_utils import Unpack
 import torch.nn.functional as F
 import numpy as np
@@ -148,12 +148,13 @@ class CustomQwen2_5_VLModel(Qwen2_5_VLPreTrainedModel):
         self.rope_deltas = None  # cache rope_deltas here
 
         # init map encoder
-        self.map_encoder = MapEncoder(
+        # xinyi: 训练的时候用self.map_encoder，测试的时候用self.language_model.map_encoder（maybe可以尝试训练时候也用self.language_model.map_encoder）
+        self.language_model.map_encoder = MapEncoder(
             map_height=320,
             map_width=320,
             in_dim=512,
             out_dim=config.hidden_size,
-            token_num=81
+            token_num=324
         )
 
         # Initialize weights and apply final processing
@@ -195,7 +196,6 @@ class CustomQwen2_5_VLModel(Qwen2_5_VLPreTrainedModel):
         second_per_grid_ts (`torch.Tensor` of shape `(num_videos)`, *optional*):
             The time interval (in seconds) for each grid along the temporal dimension in the 3D position IDs.
         """
-
         output_attentions = output_attentions if output_attentions is not None else self.config.output_attentions
         output_hidden_states = (
             output_hidden_states if output_hidden_states is not None else self.config.output_hidden_states
@@ -216,10 +216,11 @@ class CustomQwen2_5_VLModel(Qwen2_5_VLPreTrainedModel):
             )
             inputs_embeds = inputs_embeds.masked_scatter(image_mask, image_embeds)
 
-        if pixel_values_maps is not None:
+        if pixel_values_maps is not None and (input_ids == self.featmap_pad_token_id).sum().item(): # xinyi: not sure
             # concat map embeds to the end of inputs_embeds (before <PAD> token)
             # TODO: 找到input_ids中featmap_bos_token_id等的位置，得到mask，再将inputs_embeds中对应位置替换为inputs_embeds（[bsz, token_num, out_dim]）
-            map_embeds = self.map_encoder(pixel_values_maps) 
+            # xinyi: 训练的时候用self.map_encoder，测试的时候用self.language_model.map_encoder（maybe可以尝试训练时候也用self.language_model.map_encoder）
+            map_embeds = self.language_model.map_encoder(pixel_values_maps) 
             map_embeds = map_embeds.to(inputs_embeds.device, inputs_embeds.dtype)
 
             # 2. 创建掩码以找到 input_ids 中地图占位符的位置
@@ -229,9 +230,11 @@ class CustomQwen2_5_VLModel(Qwen2_5_VLPreTrainedModel):
 
             # 3. 健壮性检查 (可选)
             # 确保找到的 PAD 数量与 map_encoder 输出的特征数量一致
-            num_found_pads = map_mask.sum().item()
+            num_found_pads = map_mask[0].sum().item()
             num_input_maps = map_embeds.size(1)
+            # print(image_embeds.shape)
             if num_found_pads != num_input_maps:
+                print(num_found_pads, num_input_maps)
                 # 在某些情况下（如推理时），可能存在输入了地图但 prompt 里没放占位符的错误
                 pdb.set_trace()
                 raise ValueError(f"Found {num_found_pads} map pad tokens, but got {num_input_maps} map features.")
@@ -304,10 +307,82 @@ class CustomQwen2_5_VLModel(Qwen2_5_VLPreTrainedModel):
         )
         return output if return_dict else output.to_tuple()
 
+class CustomQwen2_5_VLForConditionalGeneration(Qwen2_5_VLPreTrainedModel, GenerationMixin):
+    def prepare_inputs_for_generation(
+        self,
+        input_ids,
+        past_key_values=None,
+        attention_mask=None,
+        inputs_embeds=None,
+        cache_position=None,
+        position_ids=None,
+        use_cache=True,
+        pixel_values=None,
+        pixel_values_videos=None,
+        pixel_values_maps=None,
+        image_grid_thw=None,
+        video_grid_thw=None,
+        second_per_grid_ts=None,
+        **kwargs,
+    ):
+        # Overwritten -- in specific circumstances we don't want to forward image inputs to the model
+        model_inputs = super(Qwen2_5_VLPreTrainedModel, self).prepare_inputs_for_generation(
+            input_ids,
+            past_key_values=past_key_values,
+            attention_mask=attention_mask,
+            inputs_embeds=inputs_embeds,
+            cache_position=cache_position,
+            position_ids=position_ids,
+            pixel_values=pixel_values,
+            pixel_values_videos=pixel_values_videos,
+            image_grid_thw=image_grid_thw,
+            video_grid_thw=video_grid_thw,
+            second_per_grid_ts=second_per_grid_ts,
+            use_cache=use_cache,
+            **kwargs,
+        )
+
+        # Qwen2-5-VL position_ids are prepared with rope_deltas
+        if position_ids is None:
+            # Calculate RoPE index once per generation in the pre-fill stage only.
+            # When compiling, we can't check tensor values thus we check only input length
+            # It is safe to assume that `length!=1` means we're in pre-fill because compiled
+            # models currently cannot do assisted decoding
+            if cache_position[0] == 0 or self.model.rope_deltas is None:
+                vision_positions, rope_deltas = self.model.get_rope_index(
+                    model_inputs.get("input_ids", None),
+                    image_grid_thw=image_grid_thw,
+                    video_grid_thw=video_grid_thw,
+                    second_per_grid_ts=second_per_grid_ts,
+                    attention_mask=attention_mask,
+                )
+                self.model.rope_deltas = rope_deltas
+            # then use the prev pre-calculated rope-deltas to get the correct position ids
+            elif "position_ids" in model_inputs:
+                batch_size, seq_length = model_inputs["position_ids"].shape
+                device = model_inputs["position_ids"].device
+                position_ids = torch.arange(seq_length, device=device)
+                position_ids = position_ids.view(1, 1, -1).expand(3, batch_size, -1)
+                delta = cache_position[0] + self.model.rope_deltas
+                delta = delta.repeat_interleave(batch_size // delta.shape[0], dim=0)
+                vision_positions = position_ids + delta.expand_as(position_ids)
+
+            # Concatenate "text + vision" positions into [4, bs, seq-len]
+            text_positions = model_inputs["position_ids"][None, ...]
+            model_inputs["position_ids"] = torch.cat([text_positions, vision_positions], dim=0)
+
+        if cache_position[0] != 0:
+            model_inputs["pixel_values"] = None
+            model_inputs["pixel_values_videos"] = None
+        
+        # Note: add maps
+        model_inputs["pixel_values_maps"] = pixel_values_maps
+        return model_inputs
 
 # NOTE: monkey patching
 def apply_monkey_patches():
     Qwen2_5_VLModel.__init__ = CustomQwen2_5_VLModel.__init__
     Qwen2_5_VLModel.forward = CustomQwen2_5_VLModel.forward
+    Qwen2_5_VLForConditionalGeneration.prepare_inputs_for_generation = CustomQwen2_5_VLForConditionalGeneration.prepare_inputs_for_generation
     print('✅ Applied monkey patches to Qwen2_5_VLModel.')
     return True

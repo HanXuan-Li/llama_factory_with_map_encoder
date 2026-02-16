@@ -10,6 +10,10 @@ ms_cache
 om_cache
 shared_data
 output
+tokenized_cache
+*.tar
+*.gz
+*.zip
 .dockerignore
 .gitattributes
 .gitignore

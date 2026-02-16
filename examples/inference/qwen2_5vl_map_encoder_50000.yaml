@@ -1,0 +1,30 @@
+### model
+model_name_or_path: saves/qwen2_5vl-7b/full/sft_v1/checkpoint-50000
+trust_remote_code: true
+
+### method
+stage: sft
+do_predict: true
+finetuning_type: full
+
+### dataset
+# 关键修复点：使用 eval_dataset 确保 predict 阶段能找到数据
+# eval_dataset: map_inst_answer_v1_subset 
+eval_dataset: map_inst_answer_v1
+template: qwen2_vl
+cutoff_len: 2048
+# 必须保证 preprocessing_num_workers 与训练时一致，避免特殊 token 处理出错
+preprocessing_num_workers: 128
+
+### output
+output_dir: saves/qwen2_5vl-7b/full/sft_v1/checkpoint-50000/inference_results
+overwrite_output_dir: true
+# 推理时 batch_size 建议设为 1，尤其是涉及多模态图像时，避免 OOM
+per_device_eval_batch_size: 64
+predict_with_generate: true
+max_new_tokens: 512
+temperature: 0.1
+top_p: 0.9
+
+image_max_pixels: 65536
+image_min_pixels: 65536

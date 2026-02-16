@@ -1,0 +1,60 @@
+### model
+model_name_or_path: saves/qwen2_5vl-7b/full/sft_v1/checkpoint-50000
+image_max_pixels: 65536
+video_max_pixels: 16384
+trust_remote_code: true
+
+### special token
+add_special_tokens: "<|featmap_start|>,<|featmap_end|>,<|featmap_pad|>"
+resize_vocab: true
+split_special_tokens: false
+
+### method
+stage: sft
+do_train: false
+finetuning_type: full
+freeze_vision_tower: true
+freeze_multi_modal_projector: true
+freeze_language_model: false
+# deepspeed: examples/deepspeed/ds_z3_config.json
+
+### dataset
+dataset: map_inst_answer_v1
+template: qwen2_vl
+cutoff_len: 2048
+max_samples: 100000000
+tokenized_path: /data/lhx/llama_factory_with_map_encoder/tokenized_cache
+# overwrite_cache: true
+overwrite_cache: false
+preprocessing_num_workers: 16
+dataloader_num_workers: 4
+
+### output
+output_dir: saves/qwen2_5vl-7b/full/sft_v1/eval/
+logging_steps: 20
+save_steps: 500
+plot_loss: true
+overwrite_output_dir: true
+save_only_model: false
+report_to: none  # choices: [none, wandb, tensorboard, swanlab, mlflow]
+
+### train
+per_device_train_batch_size: 4
+gradient_accumulation_steps: 2
+learning_rate: 1.0e-5
+num_train_epochs: 5.0
+lr_scheduler_type: cosine
+warmup_ratio: 0.1
+bf16: true
+ddp_timeout: 180000000
+resume_from_checkpoint: null
+gradient_checkpointing: true
+
+### eval
+# val_size: 0.05
+# per_device_eval_batch_size: 1
+# eval_strategy: steps
+# eval_steps: 5000
+do_predict: true
+predict_with_generate: true
+eval_dataset: /data/lhx/llama_factory_with_map_encoder/tokenized_cache

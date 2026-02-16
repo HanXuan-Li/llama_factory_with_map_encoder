@@ -1,3 +1,14 @@
+tokenized_cache/
+*.tar
+*.gz
+*.zip
+utils/vis_position/demo
+utils/vis_position/output_260124_baseline/
+utils/vis_position/output_260125_ckp10000/
+upload_data.py
+hf_upload_shard.py
+hf_upload.py
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]

@@ -82,6 +82,9 @@ class UnsupervisedDatasetProcessor(DatasetProcessor):
             model_inputs["videos"].append(examples["_videos"][i])
             model_inputs["audios"].append(examples["_audios"][i])
 
+            # NOTE: add map key for map feature inputs
+            model_inputs["maps"].append(examples["_maps"][i])
+
         return model_inputs
 
     def print_data_example(self, example: dict[str, list[int]]) -> None:

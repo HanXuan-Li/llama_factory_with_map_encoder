@@ -1695,10 +1695,11 @@ class Qwen2VLPlugin(BasePlugin):
             # NOTE: add support for map placeholder
             # FIXME: featmap的长度可能要修改
             # 将<featmap>替换为对应的featmap token序列
+            # Xinyi: featmap_token数量是324，为与图片保持一致
             while FEATMAP_PLACEHOLDER in content:
                 content = content.replace(
                     FEATMAP_PLACEHOLDER,
-                    f"{self.featmap_bos_token}{self.featmap_token * image_seqlen}{self.featmap_eos_token}",
+                    f"{self.featmap_bos_token}{self.featmap_token * 324}{self.featmap_eos_token}",
                     1,
                 )
 

@@ -252,6 +252,9 @@ def _get_preprocessed_dataset(
             desc="Running tokenizer on dataset",
         )
 
+    # xinyi: debug preprocess的时候需要，如果不是debug可以去掉
+    kwargs['load_from_cache_file'] = False
+
     dataset = dataset.map(
         dataset_processor.preprocess_dataset,
         batched=True,

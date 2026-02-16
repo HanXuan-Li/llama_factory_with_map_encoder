@@ -19,7 +19,7 @@ freeze_language_model: false
 deepspeed: examples/deepspeed/ds_z3_config.json
 
 ### dataset
-dataset: inst_answer_debug
+dataset: debug_modified
 template: qwen2_vl
 cutoff_len: 2048
 max_samples: 100000000
