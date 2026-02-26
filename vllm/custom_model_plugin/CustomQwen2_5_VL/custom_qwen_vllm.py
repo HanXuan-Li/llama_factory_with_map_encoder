@@ -1359,6 +1359,7 @@ class CustomQwen2_5_VLForConditionalGeneration(
         self.make_empty_intermediate_tensors = (
             self.language_model.make_empty_intermediate_tensors
         )
+        self.map = None
 
     def set_aux_hidden_state_layers(self, layers: tuple[int, ...]) -> None:
         self.language_model.model.aux_hidden_state_layers = layers
@@ -1670,6 +1671,9 @@ class CustomQwen2_5_VLForConditionalGeneration(
                         video_embeddings, multimodal_input
                     )
                 multimodal_embeddings += tuple(video_embeddings)
+
+        print("1111", self.map)
+        self.map = "0"
         return multimodal_embeddings
 
     def forward(
@@ -1690,7 +1694,9 @@ class CustomQwen2_5_VLForConditionalGeneration(
                 Qwen2.5-VL opensource models), the shape will be `(3, seq_len)`,
                 otherwise it will be `(seq_len,).
         """
-
+        print("!!!", self.map)
+        print("!!!!", kwargs)
+        self.map = None
         if intermediate_tensors is not None:
             inputs_embeds = None
 

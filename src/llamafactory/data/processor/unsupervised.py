@@ -35,6 +35,7 @@ class UnsupervisedDatasetProcessor(DatasetProcessor):
         system: Optional[str],
         tools: Optional[str],
         images: list["ImageInput"],
+        maps: list["ImageInput"],
         videos: list["VideoInput"],
         audios: list["AudioInput"],
     ) -> tuple[list[int], list[int]]:
@@ -43,7 +44,7 @@ class UnsupervisedDatasetProcessor(DatasetProcessor):
         else:
             messages = prompt + [{"role": Role.ASSISTANT.value, "content": ""}]
 
-        messages = self.template.mm_plugin.process_messages(messages, images, videos, audios, self.processor)
+        messages = self.template.mm_plugin.process_messages(messages, images, maps, videos, audios, self.processor)
         input_ids, labels = self.template.encode_oneturn(self.tokenizer, messages, system, tools)
         if self.template.efficient_eos:
             labels += [self.tokenizer.eos_token_id]
@@ -72,6 +73,7 @@ class UnsupervisedDatasetProcessor(DatasetProcessor):
                 system=examples["_system"][i],
                 tools=examples["_tools"][i],
                 images=examples["_images"][i] or [],
+                maps=examples["_maps"][i] or [],
                 videos=examples["_videos"][i] or [],
                 audios=examples["_audios"][i] or [],
             )

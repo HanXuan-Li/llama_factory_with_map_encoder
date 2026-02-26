@@ -1633,10 +1633,14 @@ class Qwen2VLPlugin(BasePlugin):
             
         # NOTE: add support for map inputs
         if maps is not None and len(maps) != 0:
-            maps = self._regularize_featmaps(
+            maps = self._regularize_images(
                 maps,
-            )["featmaps"]
-            mm_inputs["pixel_values_maps"] = torch.tensor(np.stack(maps))  # shape (num_maps, C, H, W)
+                image_max_pixels=getattr(processor, "image_max_pixels", 768 * 768),
+                image_min_pixels=getattr(processor, "image_min_pixels", 32 * 32),
+            )["images"]
+            image_processor_res = image_processor(maps, return_tensors="pt")
+            mm_inputs["pixel_values_maps"] = image_processor_res["pixel_values"]
+            mm_inputs["map_grid_thw"] = image_processor_res["image_grid_thw"]
  
         if len(videos) != 0:
             video_data = self._regularize_videos(
@@ -1658,13 +1662,14 @@ class Qwen2VLPlugin(BasePlugin):
         self,
         messages: list[dict[str, str]],
         images: list["ImageInput"],
+        maps: list["ImageInpus"],
         videos: list["VideoInput"],
         audios: list["AudioInput"],
         processor: Optional["MMProcessor"],
     ) -> list[dict[str, str]]:
         self._validate_input(processor, images, videos, audios)
         self._validate_messages(messages, images, videos, audios)
-        num_image_tokens, num_video_tokens = 0, 0
+        num_image_tokens, num_video_tokens, num_map_tokens = 0, 0, 0
         messages = deepcopy(messages)
         image_processor: BaseImageProcessor = getattr(processor, "image_processor")
 
@@ -1672,9 +1677,10 @@ class Qwen2VLPlugin(BasePlugin):
         # import pdb
         # pdb.set_trace()
         if self.expand_mm_tokens:
-            mm_inputs = self._get_mm_inputs(images, None, videos, audios, processor)
+            mm_inputs = self._get_mm_inputs(images, maps, videos, audios, processor)
             image_grid_thw = mm_inputs.get("image_grid_thw", [])
             video_grid_thw = mm_inputs.get("video_grid_thw", [])
+            map_grid_thw = mm_inputs.get("map_grid_thw", [])
         else:
             image_grid_thw = [None] * len(images)
             video_grid_thw = [None] * len(videos)
@@ -1695,13 +1701,15 @@ class Qwen2VLPlugin(BasePlugin):
             # NOTE: add support for map placeholder
             # FIXME: featmap的长度可能要修改
             # 将<featmap>替换为对应的featmap token序列
-            # Xinyi: featmap_token数量是324，为与图片保持一致
+            # Xinyi: 与图片保持一致
             while FEATMAP_PLACEHOLDER in content:
+                map_seqlen = map_grid_thw[num_map_tokens].prod() // merge_length if self.expand_mm_tokens else 1
                 content = content.replace(
                     FEATMAP_PLACEHOLDER,
-                    f"{self.featmap_bos_token}{self.featmap_token * 324}{self.featmap_eos_token}",
+                    f"{self.featmap_bos_token}{self.featmap_token * map_seqlen}{self.featmap_eos_token}",
                     1,
                 )
+                num_map_tokens += 1
 
             while VIDEO_PLACEHOLDER in content:
                 video_seqlen = video_grid_thw[num_video_tokens].prod() // merge_length if self.expand_mm_tokens else 1

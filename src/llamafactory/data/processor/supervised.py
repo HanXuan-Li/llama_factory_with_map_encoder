@@ -37,10 +37,11 @@ class SupervisedDatasetProcessor(DatasetProcessor):
         system: Optional[str],
         tools: Optional[str],
         images: list["ImageInput"],
+        maps: list["ImageInpus"],
         videos: list["VideoInput"],
         audios: list["AudioInput"],
     ) -> tuple[list[int], list[int]]:
-        messages = self.template.mm_plugin.process_messages(prompt + response, images, videos, audios, self.processor)
+        messages = self.template.mm_plugin.process_messages(prompt + response, images, maps, videos, audios, self.processor)
         input_ids, labels = self.template.mm_plugin.process_token_ids(
             [], [], images, videos, audios, self.tokenizer, self.processor
         )
@@ -102,6 +103,7 @@ class SupervisedDatasetProcessor(DatasetProcessor):
                 system=examples["_system"][i],
                 tools=examples["_tools"][i],
                 images=examples["_images"][i] or [],
+                maps=examples["_images"][i] or [],
                 videos=examples["_videos"][i] or [],
                 audios=examples["_audios"][i] or [],
             )

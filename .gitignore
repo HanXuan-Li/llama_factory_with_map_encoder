@@ -1,4 +1,5 @@
 tokenized_cache/
+models/
 *.tar
 *.gz
 *.zip

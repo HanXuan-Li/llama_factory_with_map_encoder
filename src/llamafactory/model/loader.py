@@ -179,6 +179,25 @@ def load_model(
                 model = load_class.from_pretrained(**init_kwargs)
                 if getattr(model.config, "model_type", None) in ["qwen2_5_omni", "qwen3_omni_moe"]:
                     model = getattr(model, "thinker")
+                # xinyi: 为了训练，如果inference，切记模型路径里没有这个名字
+                if "Qwen2.5-VL-7B-Instruct" in model_args.model_name_or_path:
+                    # 1. 获取已经加载了预训练权重的 visual encoder 的状态字典
+                    visual_state_dict = model.visual.state_dict()
+
+                    # 2. 将状态字典加载到新模态的 map encoder 中
+                    # 使用 strict=True 可以顺便帮你校验两者的网络结构、参数名和维度是否100%匹配
+                    model.language_model.map_encoder.load_state_dict(visual_state_dict, strict=True)
+                    print(f"Warning: load map encoder state dict from visual.")
+                    # 验证
+                    # # 获取两者第一个参数的张量
+                    # visual_first_param = next(model.visual.parameters())
+                    # map_first_param = next(model.language_model.map_encoder.parameters())
+
+                    # # 1. 验证数值是否一致（应该输出 True）
+                    # print("!!!数值是否相等:", torch.equal(visual_first_param, map_first_param))
+
+                    # # 2. 验证内存地址是否独立（应该输出 False，证明它们是不同的对象）
+                    # print("是否是同一个对象:", visual_first_param is map_first_param)
 
         if model_args.mixture_of_depths == "convert":
             model = convert_pretrained_model_to_mod(model, config, model_args)

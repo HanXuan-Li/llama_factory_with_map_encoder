@@ -10,128 +10,6 @@ import torch.nn.functional as F
 import numpy as np
 
 
-def get_2d_sincos_pos_embed(embed_dim, grid_h, grid_w, cls_token=False):
-    # 建立网格坐标
-    grid_h_coords = np.arange(grid_h, dtype=np.float32)
-    grid_w_coords = np.arange(grid_w, dtype=np.float32)
-    grid = np.meshgrid(grid_w_coords, grid_h_coords)
-    grid = np.stack(grid, axis=0)  # 形状: (2, grid_h, grid_w)
-
-    # 【关键修改】：不再 reshape 成 [2, 1, H, W]，保持 [2, H, W]
-    # 或者如果你坚持要用 4 维，einsum 也要相应修改
-    grid = grid.reshape([2, grid_h, grid_w]) 
-    
-    # 维度平分
-    pos_embed = get_1d_sincos_pos_embed_from_grid(embed_dim // 2, grid)
-    
-    if cls_token:
-        pos_embed = np.concatenate([np.zeros([1, embed_dim]), pos_embed], axis=0)
-    
-    pos_embed = pos_embed.reshape(1, grid_h, grid_w, embed_dim)
-    return pos_embed
-
-def get_1d_sincos_pos_embed_from_grid(dim, grid):
-    assert dim % 2 == 0
-    omega = np.arange(dim // 2, dtype=np.float32)
-    omega /= dim / 2.
-    omega = 1. / 10000**omega  # (D/2,)
-
-    out = np.einsum('mhw,d->mhwd', grid, omega)  # (2, H, W, D/2)
-    emb_sin = np.sin(out) # (2, H, W, D/2)
-    emb_cos = np.cos(out) # (2, H, W, D/2)
-
-    # 拼接 sin 和 cos，再拼接 H 和 W 的贡献
-    emb = np.concatenate([emb_sin, emb_cos], axis=-1)  # (2, H, W, D)
-    emb = np.concatenate([emb[0], emb[1]], axis=-1)    # (H, W, 2D)
-    return emb
-
-# ================= 2. 修改后的 MapEncoder 类 =================
-
-class MapEncoder(nn.Module):
-    def __init__(self, map_height: int, map_width: int, in_dim: int, out_dim: int, token_num: int):
-        super().__init__()
-        self.map_height = map_height
-        self.map_width = map_width
-        self.in_dim = in_dim
-        self.out_dim = out_dim
-        self.token_num = token_num
-
-        # -----------------------------------------------------------
-        # [优化 1] 加入空间下采样：320 -> 80
-        # 这一步能极大减少 Cross-Attention 的 KV 缓存空间
-        self.pool_factor = 4
-        self.target_h = map_height // self.pool_factor
-        self.target_w = map_width // self.pool_factor
-        self.pool = nn.AvgPool2d(kernel_size=self.pool_factor, stride=self.pool_factor)
-        # -----------------------------------------------------------
-
-        # 1. 输入投影
-        self.proj = nn.Linear(in_dim, out_dim)
-        
-        # 2. 空间位置编码 (必须匹配池化后的 80x80)
-        pos_embed = get_2d_sincos_pos_embed(out_dim, self.target_h, self.target_w)
-        self.register_buffer("pos_embed", torch.from_numpy(pos_embed).float())
-
-        # 3. 可学习的查询向量 (Query)
-        self.latents = nn.Parameter(torch.zeros(1, token_num, out_dim))
-        nn.init.trunc_normal_(self.latents, std=0.02)
-
-        # 4. MultiheadAttention 拆分
-        self.num_heads = 8
-        self.head_dim = out_dim // self.num_heads
-        self.q_proj = nn.Linear(out_dim, out_dim)
-        self.k_proj = nn.Linear(out_dim, out_dim)
-        self.v_proj = nn.Linear(out_dim, out_dim)
-        self.out_proj = nn.Linear(out_dim, out_dim)
-        
-        # 5. 后处理层
-        self.ln_kv = nn.LayerNorm(out_dim)
-        self.ln_q = nn.LayerNorm(out_dim)
-        self.mlp = nn.Sequential(
-            nn.Linear(out_dim, out_dim * 4),
-            nn.GELU(),
-            nn.Linear(out_dim * 4, out_dim)
-        )
-        self.norm = nn.LayerNorm(out_dim)
-
-    def forward(self, map_feats: torch.Tensor) -> torch.Tensor:
-        # map_feats: [B, 320, 320, 512]
-        bsz, H, W, C = map_feats.shape
-        
-        # [执行下采样]
-        x = map_feats.permute(0, 3, 1, 2)  # [B, 512, 320, 320]
-        x = self.pool(x)                  # [B, 512, 80, 80]
-        x = x.permute(0, 2, 3, 1)         # [B, 80, 80, 512]
-
-        # 1. 投影与位置编码
-        x = self.proj(x)                  # [B, 80, 80, out_dim]
-        x = x + self.pos_embed.to(x.device, dtype=x.dtype)
-        
-        # 2. 准备 KV
-        kv = x.reshape(bsz, -1, self.out_dim)
-        kv = self.ln_kv(kv)
-        
-        # 3. 准备 Query
-        q = self.latents.expand(bsz, -1, -1)
-        q = self.ln_q(q)
-        
-        # 4. 注意力计算
-        query = self.q_proj(q).view(bsz, -1, self.num_heads, self.head_dim).transpose(1, 2)
-        key = self.k_proj(kv).view(bsz, -1, self.num_heads, self.head_dim).transpose(1, 2)
-        value = self.v_proj(kv).view(bsz, -1, self.num_heads, self.head_dim).transpose(1, 2)
-        
-        # 确保使用 Flash Attention
-        attn_out = F.scaled_dot_product_attention(query, key, value)
-        attn_out = attn_out.transpose(1, 2).reshape(bsz, -1, self.out_dim)
-        attn_out = self.out_proj(attn_out)
-        
-        # 5. MLP
-        out = q + attn_out
-        out = out + self.mlp(self.norm(out))
-        
-        return out
-
-
 from transformers.models.qwen2_5_vl.modeling_qwen2_5_vl import (
     Qwen2_5_VLModelOutputWithPast,
     Cache,
@@ -149,14 +27,8 @@ class CustomQwen2_5_VLModel(Qwen2_5_VLPreTrainedModel):
 
         # init map encoder
         # xinyi: 训练的时候用self.map_encoder，测试的时候用self.language_model.map_encoder（maybe可以尝试训练时候也用self.language_model.map_encoder）
-        self.language_model.map_encoder = MapEncoder(
-            map_height=320,
-            map_width=320,
-            in_dim=512,
-            out_dim=config.hidden_size,
-            token_num=324
-        )
-
+        self.language_model.map_encoder = Qwen2_5_VisionTransformerPretrainedModel._from_config(config.vision_config)
+        
         # Initialize weights and apply final processing
         self.post_init()
 
@@ -164,6 +36,93 @@ class CustomQwen2_5_VLModel(Qwen2_5_VLPreTrainedModel):
         self.featmap_bos_token_id = 151665
         self.featmap_eos_token_id = 151666
         self.featmap_pad_token_id = 151667
+
+    def get_image_features(
+        self, 
+        pixel_values: torch.FloatTensor, 
+        image_grid_thw: Optional[torch.LongTensor] = None,
+        input_ids: Optional[torch.LongTensor] = None,
+        inputs_embeds: Optional[torch.FloatTensor] = None,
+    ):
+        """
+        Modified to dynamically route images based on the count per sample,
+        properly handling Qwen2.5-VL's flattened patch structure.
+        """
+        pixel_values = pixel_values.type(self.visual.dtype)
+        
+        # 1. 获取每张图片经过 spatial merge 后的 Token 数量 (用于最终切分)
+        split_sizes = (image_grid_thw.prod(-1) // self.visual.spatial_merge_size**2).tolist()
+        
+        # 2. 【关键修复】根据 grid 计算每张图片 "合并前" 的 Patch 数量
+        # 并把全局展平的 pixel_values 拆分成一个 List[Tensor]，每个 Tensor 对应一张完整的图片
+        patches_per_image = image_grid_thw.prod(-1).tolist()
+        pixel_values_per_image = torch.split(pixel_values, patches_per_image, dim=0)
+
+        # 3. 动态推测每个 sample 中的图片数量
+        if input_ids is not None or inputs_embeds is not None:
+            if input_ids is not None:
+                mask = input_ids == self.config.image_token_id
+            else:
+                pad_token_tensor = torch.tensor(self.config.image_token_id, dtype=torch.long, device=inputs_embeds.device)
+                pad_embeds = self.get_input_embeddings()(pad_token_tensor)
+                mask = (inputs_embeds == pad_embeds).all(-1)
+            
+            # 边缘检测：寻找从 False 变为 True 的上升沿
+            padded_mask = torch.cat([torch.zeros((mask.shape[0], 1), dtype=torch.bool, device=mask.device), mask], dim=1)
+            is_image_start = (~padded_mask[:, :-1]) & padded_mask[:, 1:]
+            images_per_sample = is_image_start.sum(dim=1).tolist()
+        else:
+            # 兜底逻辑：如果文本输入为空，默认所有图片属于同一个 sample
+            images_per_sample = [image_grid_thw.shape[0]]
+
+        # 4. 根据推测出的数量进行路由分配
+        all_image_embeds = []
+        image_idx = 0  # 全局图片索引追踪
+
+        for num_images in images_per_sample:
+            if num_images == 0:
+                continue
+
+            if num_images == 2:
+                # 第一张图 -> visual
+                img_0_pixels = pixel_values_per_image[image_idx]
+                img_0_grid = image_grid_thw[image_idx : image_idx + 1]
+                embeds_0 = self.visual(img_0_pixels, grid_thw=img_0_grid)
+                
+                # 第二张图 -> map_encoder
+                img_1_pixels = pixel_values_per_image[image_idx + 1]
+                img_1_grid = image_grid_thw[image_idx + 1 : image_idx + 2]
+                embeds_1 = self.language_model.map_encoder(img_1_pixels, grid_thw=img_1_grid)
+                
+                # 去除由于 batch = 1 带来的冗余维度
+                if embeds_0.dim() == 3: embeds_0 = embeds_0.squeeze(0)
+                if embeds_1.dim() == 3: embeds_1 = embeds_1.squeeze(0)
+                
+                all_image_embeds.extend([embeds_0, embeds_1])
+                image_idx += 2
+
+            elif num_images == 1:
+                # 只有一张图 -> map_encoder
+                img_pixels = pixel_values_per_image[image_idx]
+                img_grid = image_grid_thw[image_idx : image_idx + 1]
+                embeds = self.language_model.map_encoder(img_pixels, grid_thw=img_grid)
+                
+                if embeds.dim() == 3: embeds = embeds.squeeze(0)
+                all_image_embeds.append(embeds)
+                image_idx += 1
+                
+            else:
+                # 兼容大于两张图片的异常情况：将同一个 sample 内的图片重新拼接，送入 map_encoder
+                sample_pixels = torch.cat(pixel_values_per_image[image_idx : image_idx + num_images], dim=0)
+                sample_grid = image_grid_thw[image_idx : image_idx + num_images]
+                embeds = self.language_model.map_encoder(sample_pixels, grid_thw=sample_grid)
+                
+                # 按原逻辑对输出特征进行切分
+                sample_splits = split_sizes[image_idx : image_idx + num_images]
+                all_image_embeds.extend(torch.split(embeds, sample_splits))
+                image_idx += num_images
+
+        return all_image_embeds
 
     def forward(
         self,
@@ -180,6 +139,7 @@ class CustomQwen2_5_VLModel(Qwen2_5_VLPreTrainedModel):
         pixel_values_maps: Optional[torch.FloatTensor] = None,
         pixel_values_videos: Optional[torch.FloatTensor] = None,
         image_grid_thw: Optional[torch.LongTensor] = None,
+        map_grid_thw: Optional[torch.LongTensor] = None, # xinyi: TODO
         video_grid_thw: Optional[torch.LongTensor] = None,
         rope_deltas: Optional[torch.LongTensor] = None,
         cache_position: Optional[torch.LongTensor] = None,
@@ -209,39 +169,12 @@ class CustomQwen2_5_VLModel(Qwen2_5_VLPreTrainedModel):
             inputs_embeds = self.get_input_embeddings()(input_ids)    # [B,808,3584]
 
         if pixel_values is not None:
-            image_embeds = self.get_image_features(pixel_values, image_grid_thw)   # ([81, 3584])
+            image_embeds = self.get_image_features(pixel_values, image_grid_thw, input_ids)   # ([81, 3584])
             image_embeds = torch.cat(image_embeds, dim=0).to(inputs_embeds.device, inputs_embeds.dtype)   # [81, 3584]
             image_mask, _ = self.get_placeholder_mask(
                 input_ids, inputs_embeds=inputs_embeds, image_features=image_embeds
             )
             inputs_embeds = inputs_embeds.masked_scatter(image_mask, image_embeds)
-
-        if pixel_values_maps is not None and (input_ids == self.featmap_pad_token_id).sum().item(): # xinyi: not sure
-            # concat map embeds to the end of inputs_embeds (before <PAD> token)
-            # TODO: 找到input_ids中featmap_bos_token_id等的位置，得到mask，再将inputs_embeds中对应位置替换为inputs_embeds（[bsz, token_num, out_dim]）
-            # xinyi: 训练的时候用self.map_encoder，测试的时候用self.language_model.map_encoder（maybe可以尝试训练时候也用self.language_model.map_encoder）
-            map_embeds = self.language_model.map_encoder(pixel_values_maps) 
-            map_embeds = map_embeds.to(inputs_embeds.device, inputs_embeds.dtype)
-
-            # 2. 创建掩码以找到 input_ids 中地图占位符的位置
-            # 假设你的 input_ids 中使用 featmap_pad_token_id 作为占位符
-            # 如果你的逻辑是一个 map 对应一个 pad token，直接匹配即可
-            map_mask = (input_ids == self.featmap_pad_token_id)
-
-            # 3. 健壮性检查 (可选)
-            # 确保找到的 PAD 数量与 map_encoder 输出的特征数量一致
-            num_found_pads = map_mask[0].sum().item()
-            num_input_maps = map_embeds.size(1)
-            # print(image_embeds.shape)
-            if num_found_pads != num_input_maps:
-                print(num_found_pads, num_input_maps)
-                # 在某些情况下（如推理时），可能存在输入了地图但 prompt 里没放占位符的错误
-                pdb.set_trace()
-                raise ValueError(f"Found {num_found_pads} map pad tokens, but got {num_input_maps} map features.")
-
-            # 4. 替换 embedding
-            # masked_scatter 会将 map_embeds 里的元素按顺序填入 inputs_embeds 中 map_mask 为 True 的地方
-            inputs_embeds = inputs_embeds.masked_scatter(map_mask.unsqueeze(-1), map_embeds)
 
         if pixel_values_videos is not None:
             video_embeds = self.get_video_features(pixel_values_videos, video_grid_thw)
@@ -322,6 +255,7 @@ class CustomQwen2_5_VLForConditionalGeneration(Qwen2_5_VLPreTrainedModel, Genera
         pixel_values_maps=None,
         image_grid_thw=None,
         video_grid_thw=None,
+        map_grid_thw=None,
         second_per_grid_ts=None,
         **kwargs,
     ):
@@ -377,12 +311,14 @@ class CustomQwen2_5_VLForConditionalGeneration(Qwen2_5_VLPreTrainedModel, Genera
         
         # Note: add maps
         model_inputs["pixel_values_maps"] = pixel_values_maps
+        model_inputs["map_grid_thw"] = map_grid_thw
         return model_inputs
 
 # NOTE: monkey patching
 def apply_monkey_patches():
     Qwen2_5_VLModel.__init__ = CustomQwen2_5_VLModel.__init__
     Qwen2_5_VLModel.forward = CustomQwen2_5_VLModel.forward
+    Qwen2_5_VLModel.get_image_features = CustomQwen2_5_VLModel.get_image_features
     Qwen2_5_VLForConditionalGeneration.prepare_inputs_for_generation = CustomQwen2_5_VLForConditionalGeneration.prepare_inputs_for_generation
     print('✅ Applied monkey patches to Qwen2_5_VLModel.')
     return True
