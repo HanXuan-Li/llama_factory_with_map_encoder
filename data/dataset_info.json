@@ -1,11 +1,360 @@
 {
-  "test_data_for_two_vision_tower": {
-    "file_name": "/data/lhx/llama_factory_with_map_encoder/data/test_data_for_two_vision_tower.json",
+  "task_breakdown_one_vision_subset": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/task_breakdown/task_inst_answer_v2_sharegpt_with_modality_one_vision_tower_subset.json",
     "formatting": "sharegpt",
     "columns": {
       "messages": "messages",
-      "images": "images",
-      "maps": "maps"
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "main_task_v6_one_vision_crop_560_clean_subset": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/map_train_data_cot_300_v6/data/inst_answer_absolute_paths_cot_annotation_filtered_no_metadata_no_cot_maps_visualized_crop_560_one_vision_tower_clean_subset.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "topological_reasoning_one_vision_crop_560_clean_subset": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/qa_data_0216/data/topological_reasoning_absolute_path_visualized_crop_560_one_vision_tower_clean_subset.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "relative_orientation_one_to_one_one_vision_crop_560_clean_subset": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/qa_data_0216/data/relative_orientation_one_to_one_absolute_path_visualized_crop_560_one_vision_tower_clean_subset.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "pose_estimation_angle_fmb_one_vision_crop_560_clean_subset": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/qa_data_0216/data/pose_estimation_angle_fmb_absolute_path_visualized_crop_560_one_vision_tower_clean_subset.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "semantic_inquiry_one_vision_crop_560_clean_subset": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/qa_data_0216/data/semantic_inquiry_absolute_path_visualized_crop_560_one_vision_tower_clean_subset.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "mix_data_v2_crop_560_subset": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/map_train_data_cot_300_v6/data/mix_data_v2_crop_560_subset.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "mix_data_v2_crop_560": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/map_train_data_cot_300_v6/data/mix_data_v2_crop_560.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "main_task_v6_one_vision_crop_560_clean": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/map_train_data_cot_300_v6/data/inst_answer_absolute_paths_cot_annotation_filtered_no_metadata_no_cot_maps_visualized_crop_560_one_vision_tower_clean.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "pose_estimation_angle_fmb_one_vision_crop_560_clean": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/qa_data_0216/data/pose_estimation_angle_fmb_absolute_path_visualized_crop_560_one_vision_tower_clean.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "relative_orientation_one_to_one_one_vision_crop_560_clean": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/qa_data_0216/data/relative_orientation_one_to_one_absolute_path_visualized_crop_560_one_vision_tower_clean.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "semantic_inquiry_one_vision_crop_560_clean": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/qa_data_0216/data/semantic_inquiry_absolute_path_visualized_crop_560_one_vision_tower_clean.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "topological_reasoning_one_vision_crop_560_clean": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/qa_data_0216/data/topological_reasoning_absolute_path_visualized_crop_560_one_vision_tower_clean.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "pose_estimation_angle_fmb_one_vision_valid": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/qa_data_0216/data/pose_estimation_angle_fmb_absolute_path_visualized_map1024_one_vision_tower_valid.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "semantic_inquiry_one_vision_valid": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/qa_data_0216/data/semantic_inquiry_absolute_path_visualized_map1024_one_vision_tower_valid.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "topological_reasoning_one_vision_300": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/qa_data_0216/data/topological_reasoning_absolute_path_visualized_map300_one_vision_tower_train_30k.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "semantic_inquiry_one_vision_300": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/qa_data_0216/data/semantic_inquiry_absolute_path_visualized_map300_one_vision_tower_train_15k.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "relative_orientation_one_to_one_one_vision_300": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/qa_data_0216/data/relative_orientation_one_to_one_absolute_path_visualized_map300_one_vision_tower_train_30k.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "pose_estimation_angle_fmb_one_vision_300": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/qa_data_0216/data/pose_estimation_angle_fmb_absolute_path_visualized_map300_one_vision_tower_train_60k.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "main_task_v6_one_vision_300": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/map_train_data_cot_300_v6/data/inst_answer_absolute_paths_cot_annotation_filtered_no_metadata_no_cot_maps_visualized_map300_one_vision_tower.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "topological_reasoning_one_vision": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/qa_data_0216/data/topological_reasoning_absolute_path_visualized_map1024_one_vision_tower_train_30k.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "semantic_inquiry_one_vision": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/qa_data_0216/data/semantic_inquiry_absolute_path_visualized_map1024_one_vision_tower_train_15k.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "relative_orientation_one_to_one_one_vision": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/qa_data_0216/data/relative_orientation_one_to_one_absolute_path_visualized_map1024_one_vision_tower_train_30k.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "pose_estimation_angle_fmb_one_vision": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/qa_data_0216/data/pose_estimation_angle_fmb_absolute_path_visualized_map1024_one_vision_tower_train_60k.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "task_breakdown_one_vision": {
+    "file_name": "/apdcephfs_wzj/share_304937439/huxley/data/datasets/task_breakdown/task_inst_answer_v2_sharegpt_with_modality_one_vision_tower.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "main_task_v6_one_vision": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/datasets/map_train_data_cot_300_v6/data/inst_answer_absolute_paths_cot_annotation_filtered_no_metadata_no_cot_maps_visualized_map1024_one_vision_tower.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
     },
     "tags": {
       "role_tag": "role",
@@ -53,100 +402,821 @@
       "assistant_tag": "assistant"
     }
   },
-  "debug_modified": {
-    "file_name": "/data/lhx/llama_factory_with_map_encoder/data/map_train_data_v1/debug_modified.jsonl",
+  "main_task_data_qwen3": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v3/main_task_data_qwen3_final_formatted.json",
     "formatting": "sharegpt",
     "columns": {
       "messages": "messages",
       "images": "images",
-      "maps": "maps"
+      "tools": "tools"
     },
     "tags": {
       "role_tag": "role",
       "content_tag": "content",
       "user_tag": "user",
       "assistant_tag": "assistant",
-      "system_tag": "system"
+      "system_tag": "system",
+      "function_tag": "function_call"
     }
   },
-  "map_inst_answer_v1": {
-    "file_name": "/data/lhx/llama_factory_with_map_encoder/data/map_train_data_v1/inst_answer_modified.jsonl",
+  "main_task_data_qwen3_v2": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v2/main_task_data_qwen3.json",
     "formatting": "sharegpt",
     "columns": {
       "messages": "messages",
-      "images": "images",
-      "maps": "maps"
+      "images": "images"
     },
     "tags": {
       "role_tag": "role",
       "content_tag": "content",
       "user_tag": "user",
       "assistant_tag": "assistant",
-      "system_tag": "system"
+      "system_tag": "system",
+      "function_tag": "function_call"
     }
   },
-  "map_inst_answer_v1_subset": {
-    "file_name": "/data/lhx/llama_factory_with_map_encoder/data/map_train_data_v1/inst_answer_modified_subset.jsonl",
+  "main_task_data_qwen3_v5": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v5/main_task_data_qwen3.json",
     "formatting": "sharegpt",
     "columns": {
       "messages": "messages",
-      "images": "images",
-      "maps": "maps"
+      "images": "images"
     },
     "tags": {
       "role_tag": "role",
       "content_tag": "content",
       "user_tag": "user",
       "assistant_tag": "assistant",
-      "system_tag": "system"
+      "system_tag": "system",
+      "function_tag": "function_call"
     }
   },
-  "mllm_demo_debug": {
-    "file_name": "mllm_demo_debug.json",
+  "main_task_data_qwen3_v6": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v6/main_task_data_qwen3.json",
     "formatting": "sharegpt",
     "columns": {
       "messages": "messages",
-      "images": "images",
-      "maps": "maps"
-    },
-    "tags": {
-      "role_tag": "role",
-      "content_tag": "content",
-      "user_tag": "user",
-      "assistant_tag": "assistant"
-    }
-  },
-  "inst_answer_v1": {
-    "file_name": "/home/lm2/projects/ET/data_process/data/map_train_data_v1/inst_answer.jsonl",
-    "media_dir": "/home/lm2/projects/ET/data_process/data/map_train_data_v1",
-    "formatting": "sharegpt",
-    "columns": {
-      "messages": "messages",
-      "images": "images",
-      "maps": "maps"
+      "images": "images"
     },
     "tags": {
       "role_tag": "role",
       "content_tag": "content",
       "user_tag": "user",
       "assistant_tag": "assistant",
-      "system_tag": "system"
+      "system_tag": "system",
+      "function_tag": "function_call"
     }
   },
-  "inst_answer_debug": {
-    "file_name": "/home/lm2/projects/ET/data_process/data/map_train_data_v1/debug.jsonl",
+  "main_task_data_qwen3_v7": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v7/main_task_data_qwen3.json",
     "formatting": "sharegpt",
     "columns": {
       "messages": "messages",
-      "images": "images",
-      "maps": "maps"
+      "images": "images"
     },
     "tags": {
       "role_tag": "role",
       "content_tag": "content",
       "user_tag": "user",
       "assistant_tag": "assistant",
-      "system_tag": "system"
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v8": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v8/main_task_data_qwen3.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v9": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v9/main_task_data_qwen3.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v10_train": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v10/main_task_train.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v10_valid": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v10/main_task_valid.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v10_test_seen": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v10/main_task_test_seen.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v10_test_unseen": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v10/main_task_test_unseen.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v10_train_baseline": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v10/main_task_train_baseline.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v10_valid_baseline": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v10/main_task_valid_baseline.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v10_test_seen_baseline": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v10/main_task_test_seen_baseline.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v10_test_unseen_baseline": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v10/main_task_test_unseen_baseline.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v11_train": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v11/main_task_train.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v11_valid": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v11/main_task_valid.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v11_test_seen": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v11/main_task_test_seen.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v11_test_unseen": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v11/main_task_test_unseen.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v11_train_baseline": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v11/main_task_train_baseline.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v11_valid_baseline": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v11/main_task_valid_baseline.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v11_test_seen_baseline": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v11/main_task_test_seen_baseline.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v11_test_unseen_baseline": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v11/main_task_test_unseen_baseline.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v12_train": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v12/main_task_train.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v12_valid": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v12/main_task_valid.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v12_test_seen": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v12/main_task_test_seen.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v12_test_unseen": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v12/main_task_test_unseen.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v12_train_baseline": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v12/main_task_train_baseline.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v12_valid_baseline": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v12/main_task_valid_baseline.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v12_test_seen_baseline": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v12/main_task_test_seen_baseline.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v12_test_unseen_baseline": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v12/main_task_test_unseen_baseline.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "main_task_data_qwen3_v8_baseline": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v8/main_task_data_qwen3_baseline.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "small_data": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v2/small_data.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "step_task_data_qwen3": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v3/step_task_data_qwen3_final.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images",
+      "tools": "tools"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "step_task_data_qwen3_v5": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v5/step_task_data_qwen3.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images",
+      "tools": "tools"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "step_task_data_qwen3_v6": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v6/step_task_data_qwen3.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images",
+      "tools": "tools"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "step_task_data_qwen3_v7": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v7/step_task_data_qwen3.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images",
+      "tools": "tools"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "step_task_data_qwen3_v8": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v8/step_task_data_qwen3.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images",
+      "tools": "tools"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "step_task_data_qwen3_v9": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v9/step_task_data_qwen3.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images",
+      "tools": "tools"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "step_task_data_qwen3_v10": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v10/step_task_data_qwen3.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images",
+      "tools": "tools"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "step_task_data_qwen3_v11": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v11/step_task_data_qwen3.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images",
+      "tools": "tools"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "step_task_data_qwen3_v12": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v12/step_task_data_qwen3.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images",
+      "tools": "tools"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "milestone_task_data": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v3/milestone_task_data_refined.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "milestone_task_data_v5": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v5/milestone_task_data.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "milestone_task_data_v6": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v6/milestone_task_data.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "milestone_task_data_v7": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v7/milestone_task_data.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "milestone_task_data_v8": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v8/milestone_task_data.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "milestone_task_data_v9": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v9/milestone_task_data.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "milestone_task_data_v10": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v10/milestone_task_data.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "milestone_task_data_v11": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v11/milestone_task_data.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
+    }
+  },
+  "milestone_task_data_v12": {
+    "file_name": "/apdcephfs_fsgm/share_304220499/Huxley/workspace/data/data_process/ui-zero-data/data/ui_zero_sft_v12/milestone_task_data.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant",
+      "system_tag": "system",
+      "function_tag": "function_call"
     }
   },
   "mllm_audio_demo": {
@@ -841,5 +1911,173 @@
       "prompt": "content"
     },
     "folder": "python"
+  },
+  "main_task_v7_cot_crop_560_train": {
+    "file_name": "/apdcephfs_wzj/share_304937439/huxley/data/datasets/map_train_data_cot_300_v7_MoveAhead/data/cot_annotation_vllm_results_filter_visualized_crop_560_train_wzj.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "main_task_v7_cot_crop_560_valid": {
+    "file_name": "/apdcephfs_wzj/share_304937439/huxley/data/datasets/map_train_data_cot_300_v7_MoveAhead/data/cot_annotation_vllm_results_filter_visualized_crop_560_valid_wzj.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "pose_estimation_angle_fmb_crop_560_train": {
+    "file_name": "/apdcephfs_wzj/share_304937439/huxley/data/datasets/qa_data_0216/data/pose_estimation_angle_fmb_absolute_path_visualized_crop_560_one_vision_tower_clean_train_wzj.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "pose_estimation_angle_fmb_crop_560_valid": {
+    "file_name": "/apdcephfs_wzj/share_304937439/huxley/data/datasets/qa_data_0216/data/pose_estimation_angle_fmb_absolute_path_visualized_crop_560_one_vision_tower_clean_valid_wzj.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "relative_orientation_one_to_one_crop_560_train": {
+    "file_name": "/apdcephfs_wzj/share_304937439/huxley/data/datasets/qa_data_0216/data/relative_orientation_one_to_one_absolute_path_visualized_crop_560_one_vision_tower_clean_train_wzj.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "relative_orientation_one_to_one_crop_560_valid": {
+    "file_name": "/apdcephfs_wzj/share_304937439/huxley/data/datasets/qa_data_0216/data/relative_orientation_one_to_one_absolute_path_visualized_crop_560_one_vision_tower_clean_valid_wzj.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "semantic_inquiry_crop_560_train": {
+    "file_name": "/apdcephfs_wzj/share_304937439/huxley/data/datasets/qa_data_0216/data/semantic_inquiry_absolute_path_visualized_crop_560_one_vision_tower_clean_train_wzj.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "semantic_inquiry_crop_560_valid": {
+    "file_name": "/apdcephfs_wzj/share_304937439/huxley/data/datasets/qa_data_0216/data/semantic_inquiry_absolute_path_visualized_crop_560_one_vision_tower_clean_valid_wzj.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "topological_reasoning_crop_560_train": {
+    "file_name": "/apdcephfs_wzj/share_304937439/huxley/data/datasets/qa_data_0216/data/topological_reasoning_absolute_path_visualized_crop_560_one_vision_tower_clean_train_wzj.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "topological_reasoning_crop_560_valid": {
+    "file_name": "/apdcephfs_wzj/share_304937439/huxley/data/datasets/qa_data_0216/data/topological_reasoning_absolute_path_visualized_crop_560_one_vision_tower_clean_valid_wzj.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "mixed_v7_qa_task_breakdown_train": {
+    "file_name": "/apdcephfs_wzj/share_304937439/huxley/data/datasets/map_train_data_cot_300_v7_MoveAhead/data/mixed_v7_qa_task_breakdown_train_wzj.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
+  },
+  "mixed_v7_qa_task_breakdown_train_debug": {
+    "file_name": "/apdcephfs_wzj/share_304937439/huxley/data/datasets/map_train_data_cot_300_v7_MoveAhead/data/mixed_v7_qa_task_breakdown_train_wzj_debug.json",
+    "formatting": "sharegpt",
+    "columns": {
+      "messages": "messages",
+      "images": "images"
+    },
+    "tags": {
+      "role_tag": "role",
+      "content_tag": "content",
+      "user_tag": "user",
+      "assistant_tag": "assistant"
+    }
   }
 }

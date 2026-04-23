@@ -10,16 +10,14 @@ API_URL = "http://localhost:8081/v1/chat/completions"
 MODEL_NAME = "qwen2_sft_v1"
 
 # 你的测试数据文件路径
-DATA_FILE = "/data/lhx/llama_factory_with_map_encoder/data/map_train_data_v1/inst_answer_modified.jsonl"
+DATA_FILE = "/apdcephfs_wzj/share_304937439/huxley/data/datasets/map_train_data_cot_300_v7_MoveAhead/data/mixed_v7_qa_task_breakdown_train_wzj_debug.json"
 
 
 def load_first_sample(filepath):
-    """从 JSONL 文件读取第n条数据"""
+    """从 JSON 文件读取第n条数据"""
     with open(filepath, "r", encoding="utf-8") as f:
-        for _ in range(1):
-            f.readline()  # 跳过第1、2条
-        line = f.readline().strip()
-    sample = json.loads(line)
+        line = json.load(f)
+    sample = line[0]  # 取第一条数据进行测试
     print("📦 原始数据字段:", list(sample.keys()))
     return sample
 
@@ -106,8 +104,8 @@ def test_with_real_data():
     for msg in sample.get("messages", []):
         role = msg.get("role")
         content = msg.get("content", "")
-        preview = content[:200].replace("\n", " ")
-        print(f"  [{role}]: {preview}{'...' if len(content) > 200 else ''}")
+        preview = content.replace("\n", " ")
+        print(f"  [{role}]: {preview}{''}")
     print(f"\n🖼️  图片列表: {sample.get('images', [])}")
     print(f"🗺️  地图列表: {sample.get('maps', [])} (当前已跳过)\n")
 

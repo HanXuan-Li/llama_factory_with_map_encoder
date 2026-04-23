@@ -91,7 +91,55 @@ def run_sft(
         gen_kwargs["eos_token_id"] = [tokenizer.eos_token_id] + tokenizer.additional_special_tokens_ids
     gen_kwargs["pad_token_id"] = tokenizer.pad_token_id
 
-    # Initialize our Trainer
+    # import torch
+    
+    # # Initialize our Trainer
+    # # Debug: check if model.visual and model.language_model.map_encoder share parameters
+    # if hasattr(model, "visual") and hasattr(model, "language_model") and hasattr(model.language_model, "map_encoder"):
+    #     # Check if parameters are the same object (same memory address)
+    #     visual_params = list(model.visual.parameters())
+    #     map_params = list(model.language_model.map_encoder.parameters())
+        
+    #     print(f"[DEBUG] Visual encoder has {len(visual_params)} parameters")
+    #     print(f"[DEBUG] Map encoder has {len(map_params)} parameters")
+        
+    #     # Check if they have the same number of parameters
+    #     if len(visual_params) == len(map_params):
+    #         same_address_count = 0
+    #         different_address_count = 0
+    #         same_value_count = 0
+    #         different_value_count = 0
+            
+    #         for i, (v_param, m_param) in enumerate(zip(visual_params, map_params)):
+    #             # Check if same object (memory address)
+    #             if v_param is m_param:
+    #                 same_address_count += 1
+    #                 print(f"[DEBUG] Parameter {i}: SAME memory address")
+    #             else:
+    #                 different_address_count += 1
+    #                 print(f"[DEBUG] Parameter {i}: DIFFERENT memory address")
+                
+    #             # Check if same values
+    #             if torch.equal(v_param, m_param):
+    #                 same_value_count += 1
+    #                 print(f"[DEBUG] Parameter {i}: SAME values")
+    #             else:
+    #                 different_value_count += 1
+    #                 print(f"[DEBUG] Parameter {i}: DIFFERENT values")
+            
+    #         print(f"[DEBUG] Summary: Same address: {same_address_count}, Different address: {different_address_count}")
+    #         print(f"[DEBUG] Summary: Same values: {same_value_count}, Different values: {different_value_count}")
+            
+    #         # Check if training will update parameters to the same place
+    #         if same_address_count > 0:
+    #             print("[WARNING] Some parameters share the same memory address! Training may update parameters to the same place.")
+    #         else:
+    #             print("[INFO] All parameters have different memory addresses. Training will update parameters independently.")
+    #     else:
+    #         print("[WARNING] Visual and map encoders have different number of parameters")
+    # else:
+    #     print("[DEBUG] Model does not have both visual and map_encoder components")
+
     trainer = CustomSeq2SeqTrainer(
         model=model,
         args=training_args,

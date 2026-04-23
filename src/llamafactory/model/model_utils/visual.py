@@ -170,6 +170,10 @@ def get_forbidden_modules(config: "PretrainedConfig", finetuning_args: "Finetuni
             projector_key = COMPOSITE_MODELS[model_type].projector_key
             logger.info_rank0(f"Set multi model projector not trainable: {projector_key}.")
             forbidden_modules.add(projector_key)
+            # xinyi: For map encoder
+            projector_key = "map_encoder.merger"
+            logger.info_rank0(f"Set multi model projector not trainable: {projector_key}.")
+            forbidden_modules.add(projector_key)
 
         if finetuning_args.freeze_language_model:
             language_model_keys = COMPOSITE_MODELS[model_type].language_model_keys
@@ -341,11 +345,11 @@ _register_composite_model(
     lora_conflict_keys=["patch_embed"],
 )
 
-
+# xinyi: For map encoder
 _register_composite_model(
     model_type="qwen2_5_vl",
     projector_key="visual.merger",
-    vision_model_keys=["visual.patch_embed", "visual.blocks"],
+    vision_model_keys=["visual.patch_embed", "visual.blocks", "map_encoder.patch_embed", "map_encoder.blocks"],
     language_model_keys=["language_model", "lm_head"]
     if is_transformers_version_greater_than("4.52.0")
     else ["model", "lm_head"],

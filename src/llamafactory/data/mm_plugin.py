@@ -44,7 +44,7 @@ from ..extras.packages import (
 
 # NOTE: import CLIP processor
 # from transformers import CLIPProcessor, CLIPModel
-import clip
+# import clip
 from typing import ClassVar, Any # 添加 ClassVar, Any
 
 
@@ -168,35 +168,35 @@ class MMPluginMixin:
     expand_mm_tokens: bool = True
     
     # NOTE: load CLIP model and processor
-    _clip_resources: ClassVar[dict[str, Any]] = {}
-    _id2obj_mapping: ClassVar[dict[int, Any]] = {}
+    # _clip_resources: ClassVar[dict[str, Any]] = {}
+    # _id2obj_mapping: ClassVar[dict[int, Any]] = {}
     
-    def _get_clip_resources(self):
-        """懒加载获取 CLIP 模型和处理器"""
-        if not self._clip_resources:
-            print("Loading CLIP model for feature map encoding...")
-            # device = "cuda" if torch.cuda.is_available() else "cpu"
-            device = "cpu"
-            model, _ = clip.load("ViT-B/32", device)
-            model.eval()
+    # def _get_clip_resources(self):
+    #     """懒加载获取 CLIP 模型和处理器"""
+    #     if not self._clip_resources:
+    #         print("Loading CLIP model for feature map encoding...")
+    #         # device = "cuda" if torch.cuda.is_available() else "cpu"
+    #         device = "cpu"
+    #         model, _ = clip.load("ViT-B/32", device)
+    #         model.eval()
             
-            # 存入缓存
-            MMPluginMixin._clip_resources = {
-                "model": model,
-                "device": device
-            }
-        return self._clip_resources
+    #         # 存入缓存
+    #         MMPluginMixin._clip_resources = {
+    #             "model": model,
+    #             "device": device
+    #         }
+    #     return self._clip_resources
     
-    def _get_id2obj_mapping(self):
-        id_obj_file_path = "/data/lhx/llama_factory_with_map_encoder/src/llamafactory/data/merged_all_objects.txt"
-        if not self._id2obj_mapping:
-            print("Loading id to object mapping for feature map encoding...")
-            if not os.path.exists(id_obj_file_path):
-                raise FileNotFoundError(f"ID to object mapping file not found: {id_obj_file_path}")
-            with open(id_obj_file_path, 'r', encoding='utf-8') as f:
-                object_list = f.read().splitlines()
-            MMPluginMixin._id2obj_mapping = {idx: obj for idx, obj in enumerate(object_list)}
-        return self._id2obj_mapping
+    # def _get_id2obj_mapping(self):
+    #     id_obj_file_path = "/data/lhx/llama_factory_with_map_encoder/src/llamafactory/data/merged_all_objects.txt"
+    #     if not self._id2obj_mapping:
+    #         print("Loading id to object mapping for feature map encoding...")
+    #         if not os.path.exists(id_obj_file_path):
+    #             raise FileNotFoundError(f"ID to object mapping file not found: {id_obj_file_path}")
+    #         with open(id_obj_file_path, 'r', encoding='utf-8') as f:
+    #             object_list = f.read().splitlines()
+    #         MMPluginMixin._id2obj_mapping = {idx: obj for idx, obj in enumerate(object_list)}
+    #     return self._id2obj_mapping
 
     def _validate_input(
         self,
@@ -323,7 +323,7 @@ class MMPluginMixin:
     def _regularize_featmaps(self, featmaps: list["NDArray"], **kwargs) -> "RegularizedFeatmapOutput":
         r"""load npy files as feature maps(array M*N*C)."""
         # 获取懒加载的模型资源
-        resources = self._get_clip_resources()
+        # resources = self._get_clip_resources()
         model = resources["model"]
         # processor = resources["processor"]
         device = resources["device"]
@@ -333,7 +333,7 @@ class MMPluginMixin:
         # _processor = CLIPProcessor.from_pretrained(model_id)
 
         
-        id_obj_mapping = self._get_id2obj_mapping()
+        # id_obj_mapping = self._get_id2obj_mapping()
         
         results = []
         for featmap in featmaps:
@@ -351,7 +351,7 @@ class MMPluginMixin:
             
             # 4. 使用 CLIP 编码文本 Prompt
             # inputs = processor(text=text_prompts, return_tensors="pt", padding=True).to(device)
-            inputs = clip.tokenize(text_prompts).to(device)
+            # inputs = clip.tokenize(text_prompts).to(device)
 
             # import pdb; pdb.set_trace()
             with torch.no_grad():

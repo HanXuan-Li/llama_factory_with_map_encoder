@@ -116,147 +116,26 @@ import numpy as np
 logger = init_logger(__name__)
 
 
-# Note: Add map encoder
-def get_2d_sincos_pos_embed(embed_dim, grid_h, grid_w, cls_token=False):
-    # 建立网格坐标
-    grid_h_coords = np.arange(grid_h, dtype=np.float32)
-    grid_w_coords = np.arange(grid_w, dtype=np.float32)
-    grid = np.meshgrid(grid_w_coords, grid_h_coords)
-    grid = np.stack(grid, axis=0)  # 形状: (2, grid_h, grid_w)
 
-    # 【关键修改】：不再 reshape 成 [2, 1, H, W]，保持 [2, H, W]
-    # 或者如果你坚持要用 4 维，einsum 也要相应修改
-    grid = grid.reshape([2, grid_h, grid_w]) 
-    
-    # 维度平分
-    pos_embed = get_1d_sincos_pos_embed_from_grid(embed_dim // 2, grid)
-    
-    if cls_token:
-        pos_embed = np.concatenate([np.zeros([1, embed_dim]), pos_embed], axis=0)
-    
-    pos_embed = pos_embed.reshape(1, grid_h, grid_w, embed_dim)
-    return pos_embed
+    # def load_weights(self, weights: Iterable[tuple[str, torch.Tensor]]) -> set[str]:
+    #     params_dict = dict(self.named_parameters(remove_duplicate=False))
+    #     buffers_dict = dict(self.named_buffers(remove_duplicate=False))
+    #     # 合并两者
+    #     all_dict = {**params_dict, **buffers_dict}
 
-def get_1d_sincos_pos_embed_from_grid(dim, grid):
-    assert dim % 2 == 0
-    omega = np.arange(dim // 2, dtype=np.float32)
-    omega /= dim / 2.
-    omega = 1. / 10000**omega  # (D/2,)
+    #     loaded_params: set[str] = set()
 
-    out = np.einsum('mhw,d->mhwd', grid, omega)  # (2, H, W, D/2)
-    emb_sin = np.sin(out) # (2, H, W, D/2)
-    emb_cos = np.cos(out) # (2, H, W, D/2)
-
-    # 拼接 sin 和 cos，再拼接 H 和 W 的贡献
-    emb = np.concatenate([emb_sin, emb_cos], axis=-1)  # (2, H, W, D)
-    emb = np.concatenate([emb[0], emb[1]], axis=-1)    # (H, W, 2D)
-    return emb
-
-# ================= 2. 修改后的 MapEncoder 类 =================
-
-class MapEncoder(nn.Module):
-    def __init__(self, map_height: int, map_width: int, in_dim: int, out_dim: int, token_num: int):
-        super().__init__()
-        self.map_height = map_height
-        self.map_width = map_width
-        self.in_dim = in_dim
-        self.out_dim = out_dim
-        self.token_num = token_num
-
-        # -----------------------------------------------------------
-        # [优化 1] 加入空间下采样：320 -> 80
-        # 这一步能极大减少 Cross-Attention 的 KV 缓存空间
-        self.pool_factor = 4
-        self.target_h = map_height // self.pool_factor
-        self.target_w = map_width // self.pool_factor
-        self.pool = nn.AvgPool2d(kernel_size=self.pool_factor, stride=self.pool_factor)
-        # -----------------------------------------------------------
-
-        # 1. 输入投影
-        self.proj = ColumnParallelLinear(in_dim, out_dim)
-        
-        # 2. 空间位置编码 (必须匹配池化后的 80x80)
-        pos_embed = get_2d_sincos_pos_embed(out_dim, self.target_h, self.target_w)
-        self.register_buffer("pos_embed", torch.from_numpy(pos_embed).float())
-
-        # 3. 可学习的查询向量 (Query)
-        self.latents = nn.Parameter(torch.zeros(1, token_num, out_dim))
-        nn.init.trunc_normal_(self.latents, std=0.02)
-
-        # 4. MultiheadAttention 拆分
-        self.num_heads = 8
-        self.head_dim = out_dim // self.num_heads
-        self.q_proj = ColumnParallelLinear(out_dim, out_dim)
-        self.k_proj = ColumnParallelLinear(out_dim, out_dim)
-        self.v_proj = ColumnParallelLinear(out_dim, out_dim)
-        self.out_proj = RowParallelLinear(out_dim, out_dim)
-        
-        # 5. 后处理层
-        self.ln_kv = nn.LayerNorm(out_dim)
-        self.ln_q = nn.LayerNorm(out_dim)
-        self.mlp = nn.Sequential(
-            ColumnParallelLinear(out_dim, out_dim * 4),
-            nn.GELU(),
-            RowParallelLinear(out_dim * 4, out_dim)
-        )
-        self.norm = nn.LayerNorm(out_dim)
-
-    def forward(self, map_feats: torch.Tensor) -> torch.Tensor:
-        # map_feats: [B, 320, 320, 512]
-        bsz, H, W, C = map_feats.shape
-        
-        # [执行下采样]
-        x = map_feats.permute(0, 3, 1, 2)  # [B, 512, 320, 320]
-        x = self.pool(x)                  # [B, 512, 80, 80]
-        x = x.permute(0, 2, 3, 1)         # [B, 80, 80, 512]
-
-        # 1. 投影与位置编码
-        x = self.proj(x)                  # [B, 80, 80, out_dim]
-        x = x + self.pos_embed.to(x.device, dtype=x.dtype)
-        
-        # 2. 准备 KV
-        kv = x.reshape(bsz, -1, self.out_dim)
-        kv = self.ln_kv(kv)
-        
-        # 3. 准备 Query
-        q = self.latents.expand(bsz, -1, -1)
-        q = self.ln_q(q)
-        
-        # 4. 注意力计算
-        query = self.q_proj(q).view(bsz, -1, self.num_heads, self.head_dim).transpose(1, 2)
-        key = self.k_proj(kv).view(bsz, -1, self.num_heads, self.head_dim).transpose(1, 2)
-        value = self.v_proj(kv).view(bsz, -1, self.num_heads, self.head_dim).transpose(1, 2)
-        
-        # 确保使用 Flash Attention
-        attn_out = F.scaled_dot_product_attention(query, key, value)
-        attn_out = attn_out.transpose(1, 2).reshape(bsz, -1, self.out_dim)
-        attn_out = self.out_proj(attn_out)
-        
-        # 5. MLP
-        out = q + attn_out
-        out = out + self.mlp(self.norm(out))
-        
-        return out
-
-    def load_weights(self, weights: Iterable[tuple[str, torch.Tensor]]) -> set[str]:
-        params_dict = dict(self.named_parameters(remove_duplicate=False))
-        buffers_dict = dict(self.named_buffers(remove_duplicate=False))
-        # 合并两者
-        all_dict = {**params_dict, **buffers_dict}
-
-        loaded_params: set[str] = set()
-
-        for name, loaded_weight in weights:
-            param = all_dict[name]
-            if hasattr(param, 'weight_loader'):
-                weight_loader = param.weight_loader
-                weight_loader(param, loaded_weight)
-                loaded_params.add(name)
-            else:
-                # 直接拷贝, e.g., nn.Parameters
-                param.data.copy_(loaded_weight)
-                loaded_params.add(name)
-        return loaded_params
+    #     for name, loaded_weight in weights:
+    #         param = all_dict[name]
+    #         if hasattr(param, 'weight_loader'):
+    #             weight_loader = param.weight_loader
+    #             weight_loader(param, loaded_weight)
+    #             loaded_params.add(name)
+    #         else:
+    #             # 直接拷贝, e.g., nn.Parameters
+    #             param.data.copy_(loaded_weight)
+    #             loaded_params.add(name)
+    #     return loaded_params
 
 
 # === Vision Inputs === #
@@ -1337,7 +1216,7 @@ class CustomQwen2_5_VLForConditionalGeneration(
                 norm_eps=getattr(config, "rms_norm_eps", 1e-6),
                 quant_config=self.quant_config,
                 prefix=maybe_prefix(prefix, "visual"),
-                multimodal_config=multimodal_config,
+                multimodal_config=multimodal_config
             )
         else:
             self.visual = None
@@ -1348,18 +1227,17 @@ class CustomQwen2_5_VLForConditionalGeneration(
             architectures=["Qwen2ForCausalLM"],
         )
 
-        self.map_encoder = MapEncoder(
-            map_height=320,
-            map_width=320,
-            in_dim=512,
-            out_dim=config.hidden_size,
-            token_num=324
-        )
+        self.map_encoder = Qwen2_5_VisionTransformer(
+                vision_config=config.vision_config,
+                norm_eps=getattr(config, "rms_norm_eps", 1e-6),
+                quant_config=self.quant_config,
+                prefix=maybe_prefix(prefix, "visual"),
+                multimodal_config=multimodal_config
+            )
 
         self.make_empty_intermediate_tensors = (
             self.language_model.make_empty_intermediate_tensors
         )
-        self.map = None
 
     def set_aux_hidden_state_layers(self, layers: tuple[int, ...]) -> None:
         self.language_model.model.aux_hidden_state_layers = layers
@@ -1426,22 +1304,69 @@ class CustomQwen2_5_VLForConditionalGeneration(
         assert grid_thw.ndim == 2
         grid_thw_list = grid_thw.tolist()
 
+        # 1. 核心修复：所有图片无差别地通过两个 Encoder
+        # 这样所有 Rank 都会同时触发 visual 和 map_encoder 的参数全量收集（All-gather）
+        # 无论这个 batch 里的图片逻辑上该去哪，通讯序列都对齐了
         if image_input["type"] == "image_embeds":
             image_embeds = image_input["image_embeds"].type(self.visual.dtype)
+            # 对于 image_embeds 输入，需要模拟两个编码器的输出
+            all_visual_embeds = image_embeds
+            all_map_embeds = image_embeds
         else:
             pixel_values = image_input["pixel_values"]
+            print(f"Pixel values shape: {pixel_values.shape}")
             with set_forward_context(None, self.vllm_config):
                 if self.use_data_parallel:
-                    return run_dp_sharded_mrope_vision_model(
+                    visual_embeds = run_dp_sharded_mrope_vision_model(
                         self.visual, pixel_values, grid_thw_list, rope_type="rope_3d"
                     )
+                    map_embeds = run_dp_sharded_mrope_vision_model(
+                        self.map_encoder, pixel_values, grid_thw_list, rope_type="rope_3d"
+                    )
                 else:
-                    image_embeds = self.visual(pixel_values, grid_thw=grid_thw_list)
+                    all_visual_embeds = self.visual(pixel_values, grid_thw=grid_thw_list)
+                    all_map_embeds = self.map_encoder(pixel_values, grid_thw=grid_thw_list)
 
-        # Split concatenated embeddings for each image item.
+        # 1.2. 【关键修复】强制将两个模块都挂载到计算图上
+        # 哪怕某个模块没被选中，也要让它的梯度为 0 地参与运算
+        # 这样所有 Rank 在反向传播时都会经过这两个模块
+        dummy_loss = (all_visual_embeds.mean() * 0.0) + (all_map_embeds.mean() * 0.0)
+
+        # 2. 准备切分索引（这部分逻辑保持不变，因为不涉及分布式通讯）
         merge_size = self.visual.spatial_merge_size
         sizes = (grid_thw.prod(-1) // merge_size // merge_size).tolist()
-        return image_embeds.split(sizes)
+
+        # 将结果按图片切开，变成 List[Tensor]
+        visual_list = torch.split(all_visual_embeds, sizes, dim=0)
+        map_list = torch.split(all_map_embeds, sizes, dim=0)
+
+        # 3. 动态推测每条数据的图片数量分布
+        # 根据图像维度进行路由选择：300*300走visual，560*560走map_encoder
+        all_image_embeds = []
+        for i, (t, h, w) in enumerate(grid_thw_list):
+            # xinyi: 注意size固定！！！
+            # 根据图像维度进行路由选择
+            print(f"Processing image {i} with size (t={t}, h={h}, w={w})")
+            if (h == 300 and w == 300) or (h == 22 and w == 22):
+                print(visual_list[i].size())
+                # 300*300 图像走 visual encoder
+                all_image_embeds.append(visual_list[i])
+            elif (h == 560 and w == 560) or (h == 40 and w == 40):
+                print(map_list[i].size())
+                # 560*560 图像走 map encoder
+                all_image_embeds.append(map_list[i])
+            else:
+                raise ValueError(
+                    f"Unexpected image size (h={h}, w={w}) at index {i}. "
+                    "Expected either (300, 300) or (560, 560)."
+                )
+                
+        # 4. 最后把那个 dummy_loss 悄悄加回去
+        # 这样最终返回的每一个 Tensor 都包含了两个模块的梯度路径
+        final_embeds = []
+        for x in all_image_embeds:
+            final_embeds.append(x + dummy_loss)
+        return tuple(final_embeds)
 
     def _postprocess_image_embeds_evs(
         self,
@@ -1656,7 +1581,7 @@ class CustomQwen2_5_VLForConditionalGeneration(
         # to preserve the order of the modalities.
         for modality in mm_input_by_modality:
             multimodal_input = mm_input_by_modality[modality]
-            # TODO: add map encoder
+            # xinyi: add map encoder
             if modality == "image":
                 image_embeddings = self._process_image_input(multimodal_input)
                 if self.is_multimodal_pruning_enabled:
@@ -1672,8 +1597,6 @@ class CustomQwen2_5_VLForConditionalGeneration(
                     )
                 multimodal_embeddings += tuple(video_embeddings)
 
-        print("1111", self.map)
-        self.map = "0"
         return multimodal_embeddings
 
     def forward(
@@ -1694,8 +1617,6 @@ class CustomQwen2_5_VLForConditionalGeneration(
                 Qwen2.5-VL opensource models), the shape will be `(3, seq_len)`,
                 otherwise it will be `(seq_len,).
         """
-        print("!!!", self.map)
-        print("!!!!", kwargs)
         self.map = None
         if intermediate_tensors is not None:
             inputs_embeds = None
@@ -1720,6 +1641,7 @@ class CustomQwen2_5_VLForConditionalGeneration(
         def filter_weights(weights_iter):
             for name, loaded_weight in weights_iter:
                 if "map_encoder" in name:
+                    # print(f"!!{name}, {name.split('.',1)[-1]}")
                     # 去掉model前缀，不然不会进入map encoder进行load
                     yield name.split(".",1)[-1], loaded_weight
                 else:

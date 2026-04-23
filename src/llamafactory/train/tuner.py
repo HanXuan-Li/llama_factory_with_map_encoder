@@ -133,6 +133,9 @@ def run_exp(args: Optional[dict[str, Any]] = None, callbacks: Optional[list["Tra
 
 
 def export_model(args: Optional[dict[str, Any]] = None) -> None:
+    # xinyi: apply monkey patches before anything else
+    from llamafactory.monkey_patch import apply_monkey_patches
+    apply_monkey_patches()
     model_args, data_args, finetuning_args, _ = get_infer_args(args)
 
     if model_args.export_dir is None:

@@ -1,7 +1,10 @@
 ### model
 # model_name_or_path: saves/qwen2_5vl-7b/full/sft_test_two_vision_tower
-model_name_or_path: /home/lm2/.cache/huggingface/hub/models--Qwen--Qwen2.5-VL-7B-Instruct/snapshots/cc594898137f460bfe9f0759e9844b3ce807cfb5
-trust_remote_code: true
+# model_name_or_path: /apdcephfs_wzj/share_304937439/huxley/codebase/llama_factory_with_map_encoder/saves/STEP/qwen2_5vl-7b/full/STEP_sft_qwen2_5vl_bs128_crop_560_Ahead_two_tower_0303_2
+model_name_or_path: /apdcephfs_wzj/share_304937439/huxley/codebase/llama_factory_with_map_encoder/output/STEP_sft_qwen2_5vl_bs128_crop_560_Ahead_two_tower_0303_2
+# model_name_or_path: /apdcephfs_wzj/share_304937439/huxley/codebase/llama_factory_with_map_encoder/saves/STEP/qwen2_5vl-7b/full/debug_one_tower
+# model_name_or_path: /apdcephfs_wzj/share_304937439/huxley/codebase/models/Qwen/Qwen2.5-VL-7B-with-map-encoder
+
 
 ### method
 stage: sft
@@ -11,21 +14,21 @@ finetuning_type: full
 ### dataset
 # 关键修复点：使用 eval_dataset 确保 predict 阶段能找到数据
 # eval_dataset: map_inst_answer_v1_subset 
-eval_dataset: test_data_for_two_vision_tower
+eval_dataset: mixed_v7_qa_task_breakdown_train_debug
 template: qwen2_vl
 cutoff_len: 4096
 # 必须保证 preprocessing_num_workers 与训练时一致，避免特殊 token 处理出错
 preprocessing_num_workers: 8
 
 ### output
-output_dir: saves/qwen2_5vl-7b/full/sft_test_two_vision_tower/inference_results
+output_dir: saves/qwen2_5vl-7b/full/sft_test_one_vision_tower/inference_results
 overwrite_output_dir: true
 # 推理时 batch_size 建议设为 1，尤其是涉及多模态图像时，避免 OOM
 per_device_eval_batch_size: 8
 predict_with_generate: true
-max_new_tokens: 512
+max_new_tokens: 2048
 temperature: 0.1
 top_p: 0.9
 
-image_max_pixels: 102400
+image_max_pixels: 313600
 # image_min_pixels: 65536

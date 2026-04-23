@@ -44,85 +44,149 @@ class CustomQwen2_5_VLModel(Qwen2_5_VLPreTrainedModel):
         input_ids: Optional[torch.LongTensor] = None,
         inputs_embeds: Optional[torch.FloatTensor] = None,
     ):
-        """
-        Modified to dynamically route images based on the count per sample,
-        properly handling Qwen2.5-VL's flattened patch structure.
-        """
         pixel_values = pixel_values.type(self.visual.dtype)
-        
-        # 1. 获取每张图片经过 spatial merge 后的 Token 数量 (用于最终切分)
-        split_sizes = (image_grid_thw.prod(-1) // self.visual.spatial_merge_size**2).tolist()
-        
-        # 2. 【关键修复】根据 grid 计算每张图片 "合并前" 的 Patch 数量
-        # 并把全局展平的 pixel_values 拆分成一个 List[Tensor]，每个 Tensor 对应一张完整的图片
-        patches_per_image = image_grid_thw.prod(-1).tolist()
-        pixel_values_per_image = torch.split(pixel_values, patches_per_image, dim=0)
+        # print("!!!!!!!!!!")
 
-        # 3. 动态推测每个 sample 中的图片数量
-        if input_ids is not None or inputs_embeds is not None:
-            if input_ids is not None:
-                mask = input_ids == self.config.image_token_id
-            else:
-                pad_token_tensor = torch.tensor(self.config.image_token_id, dtype=torch.long, device=inputs_embeds.device)
-                pad_embeds = self.get_input_embeddings()(pad_token_tensor)
-                mask = (inputs_embeds == pad_embeds).all(-1)
+
+        # 1. 核心修复：所有图片无差别地通过两个 Encoder
+        # 这样所有 Rank 都会同时触发 visual 和 map_encoder 的参数全量收集（All-gather）
+        # 无论这个 batch 里的图片逻辑上该去哪，通讯序列都对齐了
+        all_visual_embeds = self.visual(pixel_values, grid_thw=image_grid_thw)
+        all_map_embeds = self.language_model.map_encoder(pixel_values, grid_thw=image_grid_thw)
+
+        # import torch
+    
+        # # Initialize our Trainer
+        # # Debug: check if model.visual and model.language_model.map_encoder share parameters
+        # if hasattr(self, "visual") and hasattr(self, "language_model") and hasattr(self.language_model, "map_encoder"):
+        #     # Check if parameters are the same object (same memory address)
+        #     visual_named_params = list(self.visual.named_parameters())
+        #     map_named_params = list(self.language_model.map_encoder.named_parameters())
             
-            # 边缘检测：寻找从 False 变为 True 的上升沿
+        #     print(f"[DEBUG] Visual encoder has {len(visual_named_params)} parameters")
+        #     print(f"[DEBUG] Map encoder has {len(map_named_params)} parameters")
+            
+        #     # Check if they have the same number of parameters
+        #     if len(visual_named_params) == len(map_named_params):
+        #         same_address_count = 0
+        #         different_address_count = 0
+        #         same_value_count = 0
+        #         different_value_count = 0
+                
+        #         for i, ((v_name, v_param), (m_name, m_param)) in enumerate(zip(visual_named_params, map_named_params)):
+        #             # Check if same object (memory address)
+        #             if v_param is m_param:
+        #                 same_address_count += 1
+        #                 # print(f"[DEBUG] Parameter {i}: SAME memory address")
+        #             else:
+        #                 different_address_count += 1
+        #                 # print(f"[DEBUG] Parameter {i}: DIFFERENT memory address")
+                    
+        #             # Check if same values
+        #             if torch.equal(v_param, m_param):
+        #                 same_value_count += 1
+        #                 # print(f"[DEBUG] Parameter {i}: SAME values")
+        #             else:
+        #                 different_value_count += 1
+        #                 # print(f"[DEBUG] Parameter {i}: DIFFERENT values")
+        #                 # 打印参数名称
+        #                 # print(f"[DEBUG] Parameter {i}: Visual param name: {v_name}, Map param name: {m_name}")
+                
+        #         print(f"[DEBUG] Summary: Same address: {same_address_count}, Different address: {different_address_count}")
+        #         print(f"[DEBUG] Summary: Same values: {same_value_count}, Different values: {different_value_count}")
+                
+        #         # Check if training will update parameters to the same place
+        #         if same_address_count > 0:
+        #             print("[WARNING] Some parameters share the same memory address! Training may update parameters to the same place.")
+        #         else:
+        #             print("[INFO] All parameters have different memory addresses. Training will update parameters independently.")
+        #     else:
+        #         print(f"[WARNING] Visual and map encoders have different number of parameters")
+        # else:
+        #     print("[DEBUG] Model does not have both visual and map_encoder components")
+
+        # # 统计map encoder中权重全为0或1的比重
+        # if hasattr(self.language_model, "map_encoder"):
+        #     map_params = list(self.language_model.map_encoder.parameters())
+        #     binary_count = 0
+        #     total_count = 0
+        #     for param in map_params:
+        #         if param.numel() == 0:
+        #             continue
+        #         total_count += 1
+        #         p = param.detach().float().cpu().numpy()
+        #         import numpy as np
+        #         unique_vals = np.unique(p)
+        #         if set(unique_vals).issubset({0.0, 1.0}):
+        #             binary_count += 1
+        #     ratio = binary_count / total_count * 100 if total_count > 0 else 0.0
+        #     print(f"[DEBUG] Map encoder binary weight stats: {binary_count}/{total_count} params are all-0-or-1 ({ratio:.1f}%)")
+
+        # if hasattr(self, "visual"):
+        #     map_params = list(self.visual.parameters())
+        #     binary_count = 0
+        #     total_count = 0
+        #     for param in map_params:
+        #         if param.numel() == 0:
+        #             continue
+        #         total_count += 1
+        #         p = param.detach().float().cpu().numpy()
+        #         import numpy as np
+        #         unique_vals = np.unique(p)
+        #         if set(unique_vals).issubset({0.0, 1.0}):
+        #             binary_count += 1
+        #     ratio = binary_count / total_count * 100 if total_count > 0 else 0.0
+        #     print(f"[DEBUG] Visual encoder binary weight stats: {binary_count}/{total_count} params are all-0-or-1 ({ratio:.1f}%)")
+
+        # 1.2. 【关键修复】强制将两个模块都挂载到计算图上
+        # 哪怕某个模块没被选中，也要让它的梯度为 0 地参与运算
+        # 这样所有 Rank 在反向传播时都会经过这两个模块
+        dummy_loss = (all_visual_embeds.mean() * 0.0) + (all_map_embeds.mean() * 0.0)
+
+        # 2. 准备切分索引（这部分逻辑保持不变，因为不涉及分布式通讯）
+        split_sizes = (image_grid_thw.prod(-1) // self.visual.spatial_merge_size**2).tolist()
+
+        # 将结果按图片切开，变成 List[Tensor]
+        visual_list = torch.split(all_visual_embeds, split_sizes, dim=0)
+        map_list = torch.split(all_map_embeds, split_sizes, dim=0)
+
+        # 3. 动态推测每条数据的图片数量分布
+        # (这部分逻辑保持你的 mask 检测不变)
+        if input_ids is not None:
+            mask = input_ids == self.config.image_token_id
             padded_mask = torch.cat([torch.zeros((mask.shape[0], 1), dtype=torch.bool, device=mask.device), mask], dim=1)
             is_image_start = (~padded_mask[:, :-1]) & padded_mask[:, 1:]
             images_per_sample = is_image_start.sum(dim=1).tolist()
         else:
-            # 兜底逻辑：如果文本输入为空，默认所有图片属于同一个 sample
             images_per_sample = [image_grid_thw.shape[0]]
+        # print("images_per_sample", images_per_sample)
 
-        # 4. 根据推测出的数量进行路由分配
+        # 4. 路由选择：不再计算，只是从刚才算好的 list 里取值
         all_image_embeds = []
-        image_idx = 0  # 全局图片索引追踪
-
+        image_idx = 0
         for num_images in images_per_sample:
-            if num_images == 0:
-                continue
-
+            if num_images == 0: continue
+            
             if num_images == 2:
-                # 第一张图 -> visual
-                img_0_pixels = pixel_values_per_image[image_idx]
-                img_0_grid = image_grid_thw[image_idx : image_idx + 1]
-                embeds_0 = self.visual(img_0_pixels, grid_thw=img_0_grid)
-                
-                # 第二张图 -> map_encoder
-                img_1_pixels = pixel_values_per_image[image_idx + 1]
-                img_1_grid = image_grid_thw[image_idx + 1 : image_idx + 2]
-                embeds_1 = self.language_model.map_encoder(img_1_pixels, grid_thw=img_1_grid)
-                
-                # 去除由于 batch = 1 带来的冗余维度
-                if embeds_0.dim() == 3: embeds_0 = embeds_0.squeeze(0)
-                if embeds_1.dim() == 3: embeds_1 = embeds_1.squeeze(0)
-                
-                all_image_embeds.extend([embeds_0, embeds_1])
+                # 第一张取 visual，第二张取 map
+                all_image_embeds.append(visual_list[image_idx])
+                all_image_embeds.append(map_list[image_idx + 1])
                 image_idx += 2
-
             elif num_images == 1:
-                # 只有一张图 -> map_encoder
-                img_pixels = pixel_values_per_image[image_idx]
-                img_grid = image_grid_thw[image_idx : image_idx + 1]
-                embeds = self.language_model.map_encoder(img_pixels, grid_thw=img_grid)
-                
-                if embeds.dim() == 3: embeds = embeds.squeeze(0)
-                all_image_embeds.append(embeds)
+                # 只有一张图取 map
+                all_image_embeds.append(map_list[image_idx])
                 image_idx += 1
-                
             else:
-                # 兼容大于两张图片的异常情况：将同一个 sample 内的图片重新拼接，送入 map_encoder
-                sample_pixels = torch.cat(pixel_values_per_image[image_idx : image_idx + num_images], dim=0)
-                sample_grid = image_grid_thw[image_idx : image_idx + num_images]
-                embeds = self.language_model.map_encoder(sample_pixels, grid_thw=sample_grid)
+                raise ValueError(f"Unexpected number of images: {num_images}")
+        if image_idx != len(visual_list) or image_idx != len(map_list):
+            raise ValueError("Mismatch between expected and actual number of images processed.")
                 
-                # 按原逻辑对输出特征进行切分
-                sample_splits = split_sizes[image_idx : image_idx + num_images]
-                all_image_embeds.extend(torch.split(embeds, sample_splits))
-                image_idx += num_images
-
-        return all_image_embeds
+        # 5. 最后把那个 dummy_loss 悄悄加回去
+        # 这样最终返回的每一个 Tensor 都包含了两个模块的梯度路径
+        final_embeds = []
+        for x in all_image_embeds:
+            final_embeds.append(x + dummy_loss)
+        return final_embeds
 
     def forward(
         self,
@@ -156,6 +220,8 @@ class CustomQwen2_5_VLModel(Qwen2_5_VLPreTrainedModel):
         second_per_grid_ts (`torch.Tensor` of shape `(num_videos)`, *optional*):
             The time interval (in seconds) for each grid along the temporal dimension in the 3D position IDs.
         """
+                
+        # print(f"!!!!{self.language_model.map_encoder.blocks[0].attn.qkv.weight}")
         output_attentions = output_attentions if output_attentions is not None else self.config.output_attentions
         output_hidden_states = (
             output_hidden_states if output_hidden_states is not None else self.config.output_hidden_states
@@ -320,5 +386,6 @@ def apply_monkey_patches():
     Qwen2_5_VLModel.forward = CustomQwen2_5_VLModel.forward
     Qwen2_5_VLModel.get_image_features = CustomQwen2_5_VLModel.get_image_features
     Qwen2_5_VLForConditionalGeneration.prepare_inputs_for_generation = CustomQwen2_5_VLForConditionalGeneration.prepare_inputs_for_generation
+    Qwen2_5_VLForConditionalGeneration.get_image_features = CustomQwen2_5_VLModel.get_image_features
     print('✅ Applied monkey patches to Qwen2_5_VLModel.')
     return True

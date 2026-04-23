@@ -1,0 +1,10 @@
+### model
+model_name_or_path: saves/STEP/qwen2_5vl-7b/full/STEP_sft_qwen2_5vl_bs128_crop_560_Ahead_two_tower_0303_2
+template: qwen2_vl
+trust_remote_code: true
+
+### export
+export_dir: output/STEP_sft_qwen2_5vl_bs128_crop_560_Ahead_two_tower_0303_2
+export_size: 5
+export_device: cpu  # choices: [cpu, auto]
+export_legacy_format: false
